@@ -1,194 +1,317 @@
 #include "statusbar.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include "../ui_params.h"
+#include "../ui_events.h"
+#include "lvgl/lvgl.h"
+#include "ui_cfg.h"
 
-/* --- 资源定义 --- */
-static const void *WIFI_ICONS[] = {
-    LV_SYMBOL_WIFI, LV_SYMBOL_WIFI, LV_SYMBOL_WIFI, LV_SYMBOL_WIFI, LV_SYMBOL_WIFI
+
+// resource definitions
+static const char *WIFI_ICONS[] = {
+    UI_RES_IMG_WIFI_1, UI_RES_IMG_WIFI_2, UI_RES_IMG_WIFI_3, UI_RES_IMG_WIFI_4, UI_RES_IMG_WIFI_5
 };
-static const void *LTE_ICONS[] = {
-    LV_SYMBOL_SHUFFLE, LV_SYMBOL_SHUFFLE, LV_SYMBOL_SHUFFLE, LV_SYMBOL_SHUFFLE, LV_SYMBOL_SHUFFLE
+static const char *LTE_ICONS[] = {
+    UI_RES_IMG_LTE_1, UI_RES_IMG_LTE_2, UI_RES_IMG_LTE_3, UI_RES_IMG_LTE_4, UI_RES_IMG_LTE_5
 };
-static const void *BAT_ICONS[] = {
-    LV_SYMBOL_BATTERY_EMPTY, LV_SYMBOL_BATTERY_1, LV_SYMBOL_BATTERY_2, LV_SYMBOL_BATTERY_3, LV_SYMBOL_BATTERY_FULL
+
+static const char *LTE_ERR_ICONS[] = {
+    UI_RES_IMG_LTE_ERR_1, UI_RES_IMG_LTE_ERR_2, UI_RES_IMG_LTE_ERR_3, UI_RES_IMG_LTE_ERR_4, UI_RES_IMG_LTE_ERR_5
 };
-static const void *BAT_CHARGING_ICON = LV_SYMBOL_CHARGE;
 
-/* --- 私有状态数据结构 --- */
-typedef struct {
-    int current_level;
-} ui_icon_state_t;
+static const char *BAT_ICONS[] = {
+    UI_RES_IMG_BAT_1, UI_RES_IMG_BAT_2, UI_RES_IMG_BAT_3, UI_RES_IMG_BAT_4, UI_RES_IMG_BAT_5
+};
 
-typedef struct {
-    int current_level;
-    bool is_charging;
-} ui_bat_state_t;
+static const char *BAT_CHARGING_ICONS[] = {
+    UI_RES_IMG_BAT_CHARGING_1, UI_RES_IMG_BAT_CHARGING_2, UI_RES_IMG_BAT_CHARGING_3, UI_RES_IMG_BAT_CHARGING_4, UI_RES_IMG_BAT_CHARGING_5
+};
 
-/* --- 具体事件处理逻辑 (Callback) --- */
 
-static void on_time_update(ui_widget_t *widget, const ui_event_t *event)
+enum {
+    WIFI_LEVEL_MIN = 0,
+    WIFI_LEVEL_MAX = 4,
+    LTE_LEVEL_MIN = 0,
+    LTE_LEVEL_MAX = 5,
+    BAT_LEVEL_MIN = 0,
+    BAT_LEVEL_MAX = 4
+};
+
+static int clamp_level_range(int level, int min_level, int max_level)
 {
-    ui_event_param_time_t *p = (ui_event_param_time_t *)event->param;
-    if (p && widget->obj) {
-        lv_label_set_text_fmt(widget->obj, "%02d:%02d", p->hour, p->minute);
+    if (level < min_level) return min_level;
+    if (level > max_level) return max_level;
+    return level;
+}
+
+
+// event handlers
+// static void on_time_update(lv_event_t * e)
+// {
+//     lv_obj_t * obj = lv_event_get_target(e);
+//     ui_event_param_time_t *p = (ui_event_param_time_t *)lv_event_get_param(e);
+//     if (p && obj) {
+//         lv_label_set_text_fmt(obj, "%02d:%02d", p->hour, p->minute);
+//     }
+// }
+
+static void on_wifi_level_update(lv_event_t * e)
+{
+    lv_obj_t * obj = lv_event_get_target(e);
+    int *level_ptr = (int*)lv_event_get_param(e);
+    ui_statusbar_t *statusbar = (ui_statusbar_t *)lv_event_get_user_data(e);
+    if (!obj || !statusbar) return;
+
+    int level = clamp_level_range(statusbar->states.wifi_level, WIFI_LEVEL_MIN, WIFI_LEVEL_MAX);
+    if (level_ptr) {
+        level = clamp_level_range(*level_ptr, WIFI_LEVEL_MIN, WIFI_LEVEL_MAX);
+    }
+    if (statusbar->states.wifi_level != level) {
+        statusbar->states.wifi_level = level;
+    }
+    int icon_max = (int)(sizeof(WIFI_ICONS) / sizeof(WIFI_ICONS[0])) - 1;
+    int icon_index = clamp_level_range(statusbar->states.wifi_level, 0, icon_max);
+    lv_image_set_src(obj, WIFI_ICONS[icon_index]);
+}
+
+static void on_lte_level_update(lv_event_t * e)
+{
+    lv_obj_t * obj = lv_event_get_target(e);
+    int *level_ptr = (int*)lv_event_get_param(e);
+    ui_statusbar_t *statusbar = (ui_statusbar_t *)lv_event_get_user_data(e);
+    if (!obj || !statusbar) return;
+
+    int level = clamp_level_range(statusbar->states.lte_level, LTE_LEVEL_MIN, LTE_LEVEL_MAX);
+    if (level_ptr) {
+        level = clamp_level_range(*level_ptr, LTE_LEVEL_MIN, LTE_LEVEL_MAX);
+    }
+    if (statusbar->states.lte_level != level) {
+        statusbar->states.lte_level = level;
+    }
+    int icon_max = (int)(sizeof(LTE_ICONS) / sizeof(LTE_ICONS[0])) - 1;
+    int icon_index = clamp_level_range(statusbar->states.lte_level, 0, icon_max);
+    lv_image_set_src(obj, LTE_ICONS[icon_index]);
+}
+
+// process battery level when not charging
+static void on_battery_level_update(lv_event_t * e)
+{
+    lv_obj_t * obj = lv_event_get_target(e);
+    ui_event_param_bat_t *p = (ui_event_param_bat_t *)lv_event_get_param(e);
+    ui_statusbar_t *statusbar = (ui_statusbar_t *)lv_event_get_user_data(e);
+    if (!obj || !statusbar) return;
+
+    if (p) {
+        int new_level = clamp_level_range((int)p->level, BAT_LEVEL_MIN, BAT_LEVEL_MAX);
+        statusbar->states.battery_level = new_level;
+        statusbar->states.battery_charging = p->is_charging;
+    } else {
+        statusbar->states.battery_level = clamp_level_range(statusbar->states.battery_level, BAT_LEVEL_MIN, BAT_LEVEL_MAX);
+    }
+
+    if (!statusbar->states.battery_charging) {
+        lv_image_set_src(obj, BAT_ICONS[statusbar->states.battery_level]);
     }
 }
 
-static void on_wifi_status(ui_widget_t *widget, const ui_event_t *event)
+static void on_battery_charging_timer(lv_timer_t *timer)
 {
-    int level = *((int*)event->param);
-    if (level < 0) level = 0; if (level > 4) level = 4;
-    
-    ui_icon_state_t *state = (ui_icon_state_t *)ui_widget_get_user_data(widget);
-    if (state && state->current_level != level) {
-        state->current_level = level;
-        lv_image_set_src(widget->obj, WIFI_ICONS[level]);
-    }
-}
-
-static void on_lte_status(ui_widget_t *widget, const ui_event_t *event)
-{
-    int level = *((int*)event->param);
-    if (level < 0) level = 0; if (level > 4) level = 4;
-    
-    ui_icon_state_t *state = (ui_icon_state_t *)ui_widget_get_user_data(widget);
-    if (state && state->current_level != level) {
-        state->current_level = level;
-        lv_image_set_src(widget->obj, LTE_ICONS[level]);
-    }
-}
-
-static void on_battery_status(ui_widget_t *widget, const ui_event_t *event)
-{
-    ui_event_param_bat_t *p = (ui_event_param_bat_t *)event->param;
-    int idx = 0;
-    if (p->level > 80) idx = 4;
-    else if (p->level > 60) idx = 3;
-    else if (p->level > 40) idx = 2;
-    else if (p->level > 20) idx = 1;
-    else idx = 0;
-
-    ui_bat_state_t *state = (ui_bat_state_t *)ui_widget_get_user_data(widget);
-    if (state && (state->current_level != idx || state->is_charging != p->is_charging)) {
-        state->current_level = idx;
-        state->is_charging = p->is_charging;
-        
-        if (p->is_charging) {
-            lv_image_set_src(widget->obj, BAT_CHARGING_ICON);
-        } else {
-            lv_image_set_src(widget->obj, BAT_ICONS[idx]);
+    ui_statusbar_t *statusbar = (ui_statusbar_t *)timer->user_data;
+    if (!statusbar || !statusbar->battery_icon || !lv_obj_is_valid(statusbar->battery_icon)) {
+        if (statusbar) {
+            statusbar->battery_anim_timer = NULL;
         }
+        lv_timer_delete(timer);
+        return;
+    }
+
+    if (!statusbar->states.battery_charging) {
+        lv_image_set_src(statusbar->battery_icon, BAT_ICONS[statusbar->states.battery_level]);
+        lv_timer_delete(timer);
+        statusbar->battery_anim_timer = NULL;
+        return;
+    }
+
+    int icon_count = (int)(sizeof(BAT_CHARGING_ICONS) / sizeof(BAT_CHARGING_ICONS[0]));
+    lv_image_set_src(statusbar->battery_icon, BAT_CHARGING_ICONS[statusbar->battery_anim_index]);
+    statusbar->battery_anim_index = (statusbar->battery_anim_index + 1) % icon_count;
+}
+
+// process battery charging when charging, play all 5 charging icons in sequence(change icon index every 500ms)
+static void on_battery_charging_update(lv_event_t * e)
+{
+    lv_obj_t * obj = lv_event_get_target(e);
+    ui_event_param_bat_t *p = (ui_event_param_bat_t *)lv_event_get_param(e);
+    ui_statusbar_t *statusbar = (ui_statusbar_t *)lv_event_get_user_data(e);
+    if (!obj || !statusbar) return;
+
+    if (p) {
+        statusbar->states.battery_charging = p->is_charging;
+        statusbar->states.battery_level = clamp_level_range((int)p->level, BAT_LEVEL_MIN, BAT_LEVEL_MAX);
+    }
+
+    if (statusbar->states.battery_charging) {
+        if (!statusbar->battery_anim_timer) {
+            statusbar->battery_anim_index = statusbar->states.battery_level;
+            statusbar->battery_anim_timer = lv_timer_create(on_battery_charging_timer, 500, statusbar);
+        }
+        statusbar->battery_anim_index = clamp_level_range(
+            statusbar->battery_anim_index,
+            0,
+            (int)(sizeof(BAT_CHARGING_ICONS) / sizeof(BAT_CHARGING_ICONS[0])) - 1
+        );
+        lv_image_set_src(obj, BAT_CHARGING_ICONS[statusbar->battery_anim_index]);
+    } else {
+        if (statusbar->battery_anim_timer) {
+            lv_timer_delete(statusbar->battery_anim_timer);
+            statusbar->battery_anim_timer = NULL;
+        }
+        lv_image_set_src(obj, BAT_ICONS[statusbar->states.battery_level]);
     }
 }
 
-/* --- 触发器示例 --- */
-/* Wifi 信号触发器：检查原始 RSSI 值，如果不合格则触发事件 */
-static ui_event_id_t trigger_wifi_check(ui_widget_t *widget, void *input_data)
+
+/* --- 清理用户数据 --- */
+static void on_statusbar_obj_delete(lv_event_t * e)
 {
-    int rssi = *((int*)input_data); /* 假设输入是 RSSI 强度 */
-    
-    /* 模拟：如果 RSSI < -80，则强制设置为 0 格信号 */
-    if (rssi < -80) {
-        /* 注意：这里我们修改一下输入数据，以便后续 handler 使用修改后的值 */
-        /* 在实际场景中，input_data 可能是只读的，你需要构造新的 param */
-        *((int*)input_data) = 0; 
-        return UI_EVENT_WIFI_STATUS;
+    ui_statusbar_t *statusbar = (ui_statusbar_t *)lv_event_get_user_data(e);
+    if (statusbar) {
+        if (statusbar->battery_anim_timer) {
+            lv_timer_delete(statusbar->battery_anim_timer);
+            statusbar->battery_anim_timer = NULL;
+        }
+        free(statusbar);
     }
-    
-    /* 正常情况，映射 RSSI 到 0-4 */
-    int level = 4;
-    if (rssi < -70) level = 3;
-    if (rssi < -60) level = 2;
-    // ...
-    *((int*)input_data) = level;
-    return UI_EVENT_WIFI_STATUS;
 }
 
-/* --- Status Bar Factory --- */
 
-#define STATUSBAR_HEIGHT    30
-#define STATUSBAR_BG_COLOR  lv_color_hex(0x000000)
-#define STATUSBAR_TEXT_COLOR lv_color_hex(0xFFFFFF)
-#define ICON_GAP            10
-#define PADDING_X           15
-
-ui_component_t *ui_statusbar_create(lv_obj_t *parent)
+ui_statusbar_t *ui_statusbar_create(lv_obj_t *parent)
 {
-    ui_component_t *comp = ui_component_create(parent);
-    if (!comp) return NULL;
+    ui_statusbar_t *statusbar = (ui_statusbar_t *)ui_component_create(parent, sizeof(ui_statusbar_t));
+    if (!statusbar) return NULL;
+    statusbar->battery_anim_timer = NULL;
+    statusbar->battery_anim_index = 0;
 
-    /* 样式布局 */
-    lv_obj_t *cont = comp->container;
-    lv_obj_set_size(cont, lv_pct(100), STATUSBAR_HEIGHT);
-    lv_obj_set_style_bg_color(cont, STATUSBAR_BG_COLOR, 0);
-    lv_obj_set_style_bg_opa(cont, LV_OPA_COVER, 0);
-    lv_obj_set_style_pad_left(cont, PADDING_X, 0);
-    lv_obj_set_style_pad_right(cont, PADDING_X, 0);
+    /* 将 statusbar 实例绑定到容器，以便随容器销毁时释放内存 */
+    lv_obj_add_event_cb(ui_component_get_container(statusbar), on_statusbar_obj_delete, LV_EVENT_DELETE, statusbar);
+
+    lv_obj_t *cont = ui_component_get_container(statusbar);
+    
+    statusbar->left_box = lv_obj_create(cont);
+    statusbar->right_box = lv_obj_create(cont);
+    statusbar->time_label = lv_label_create(statusbar->left_box);
+    statusbar->wifi_icon = lv_image_create(statusbar->right_box);
+    statusbar->lte_icon = lv_image_create(statusbar->right_box);
+    statusbar->battery_icon = lv_image_create(statusbar->right_box);
+
+    return statusbar;
+}
+
+ui_statusbar_data_t ui_statusbar_get_default_data(void)
+{
+    ui_statusbar_data_t data = {0};
+    data.height = UI_PRESET_STATUSBAR_HEIGHT;
+    data.bg_color = UI_PRESET_STATUSBAR_BG_COLOR;
+    data.bg_opa = UI_PRESET_STATUSBAR_BG_OPA;
+    data.left_space = UI_PRESET_STATUSBAR_PADDING_X;
+    data.right_space = UI_PRESET_STATUSBAR_PADDING_X;
+    return data;
+}
+
+ui_statusbar_icon_state_t ui_statusbar_get_default_icon_state(void)
+{
+    ui_statusbar_icon_state_t state = {0};
+    state.wifi_level = 0;
+    state.lte_level = 0;
+    state.battery_level = 0;
+    state.battery_charging = false;
+    return state;
+}
+
+int ui_statusbar_init(ui_statusbar_t *statusbar, ui_statusbar_data_t *data, ui_statusbar_icon_state_t *icon_state)
+{
+    if(!statusbar)
+        return -1;
+    
+    if(data)
+        statusbar->data = *((ui_statusbar_data_t*)data);
+    else
+        statusbar->data = ui_statusbar_get_default_data();
+
+    if(icon_state)
+        statusbar->states = *icon_state;
+    else
+        statusbar->states = ui_statusbar_get_default_icon_state();
+
+    statusbar->states.wifi_level = clamp_level_range(statusbar->states.wifi_level, WIFI_LEVEL_MIN, WIFI_LEVEL_MAX);
+    statusbar->states.lte_level = clamp_level_range(statusbar->states.lte_level, LTE_LEVEL_MIN, LTE_LEVEL_MAX);
+    statusbar->states.battery_level = clamp_level_range(statusbar->states.battery_level, BAT_LEVEL_MIN, BAT_LEVEL_MAX);
+
+    // use statusbar_data_t variables for container
+    lv_obj_t *cont = ui_component_get_container(statusbar);
+    lv_obj_set_size(cont, lv_pct(100), statusbar->data.height);
+    lv_obj_set_style_bg_color(cont, lv_color_hex(statusbar->data.bg_color), 0);
+    lv_obj_set_style_bg_opa(cont, statusbar->data.bg_opa, 0);
+    lv_obj_set_style_pad_left(cont, statusbar->data.left_space, 0);
+    lv_obj_set_style_pad_right(cont, statusbar->data.right_space, 0);
     lv_obj_set_layout(cont, LV_LAYOUT_FLEX);
     lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(cont, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
-    lv_obj_t *left_box = lv_obj_create(cont);
-    lv_obj_set_size(left_box, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-    lv_obj_remove_flag(left_box, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_bg_opa(left_box, LV_OPA_TRANSP, 0);
-    lv_obj_set_style_border_width(left_box, 0, 0);
+    lv_obj_set_size(statusbar->left_box, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_remove_flag(statusbar->left_box, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_bg_opa(statusbar->left_box, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(statusbar->left_box, 0, 0);
 
-    lv_obj_t *right_box = lv_obj_create(cont);
-    lv_obj_set_size(right_box, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-    lv_obj_set_layout(right_box, LV_LAYOUT_FLEX);
-    lv_obj_set_flex_flow(right_box, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(right_box, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_bg_opa(right_box, LV_OPA_TRANSP, 0);
-    lv_obj_set_style_border_width(right_box, 0, 0);
-    lv_obj_set_style_pad_gap(right_box, ICON_GAP, 0);
-    lv_obj_remove_flag(right_box, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(statusbar->right_box, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_layout(statusbar->right_box, LV_LAYOUT_FLEX);
+    lv_obj_set_flex_flow(statusbar->right_box, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(statusbar->right_box, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_bg_opa(statusbar->right_box, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(statusbar->right_box, 0, 0);
+    lv_obj_set_style_pad_gap(statusbar->right_box, UI_PRESET_STATUSBAR_ICON_GAP, 0);
+    lv_obj_remove_flag(statusbar->right_box, LV_OBJ_FLAG_SCROLLABLE);
 
-    /* 1. Time Widget */
-    lv_obj_t *lbl = lv_label_create(left_box);
-    lv_label_set_text(lbl, "00:00");
-    lv_obj_set_style_text_color(lbl, STATUSBAR_TEXT_COLOR, 0);
-    
-    ui_widget_t *time_w = ui_widget_create(lbl);
-    ui_widget_register_event(time_w, UI_EVENT_TIME_UPDATE, on_time_update);
-    ui_component_register_widget(comp, time_w);
+    // /* 1. Time Widget */
+    // lv_label_set_text(statusbar->time_label, "00:00");
+    // lv_obj_set_style_text_color(statusbar->time_label, lv_color_hex(statusbar->data.text_color), 0);
+    // lv_obj_add_event_cb(statusbar->time_label, on_time_update, UI_EVENT_TIME_UPDATE, NULL);
 
     /* 2. Wifi Widget */
-    lv_obj_t *img_wifi = lv_image_create(right_box);
-    lv_image_set_src(img_wifi, WIFI_ICONS[4]);
-    lv_obj_set_style_image_recolor(img_wifi, STATUSBAR_TEXT_COLOR, 0);
-    
-    ui_widget_t *wifi_w = ui_widget_create(img_wifi);
-    ui_icon_state_t *wifi_st = (ui_icon_state_t*)malloc(sizeof(ui_icon_state_t));
-    if (wifi_st) { wifi_st->current_level = 4; ui_widget_set_user_data(wifi_w, wifi_st); }
-    ui_widget_register_event(wifi_w, UI_EVENT_WIFI_STATUS, on_wifi_status);
-    
-    /* 注册 Wifi 触发器：用于检查 RSSI 是否过低 */
-    ui_widget_register_trigger(wifi_w, trigger_wifi_check);
-    
-    ui_component_register_widget(comp, wifi_w);
+    lv_image_set_src(
+        statusbar->wifi_icon,
+        WIFI_ICONS[clamp_level_range(statusbar->states.wifi_level, 0, (int)(sizeof(WIFI_ICONS) / sizeof(WIFI_ICONS[0])) - 1)]
+    );
+    lv_obj_set_style_image_recolor(statusbar->wifi_icon, lv_color_hex(statusbar->data.text_color), 0);
+    lv_obj_add_event_cb(statusbar->wifi_icon, on_wifi_level_update, UI_EVENT_WIFI_LEVEL_UPDATE, statusbar);
 
     /* 3. LTE Widget */
-    lv_obj_t *img_lte = lv_image_create(right_box);
-    lv_image_set_src(img_lte, LTE_ICONS[4]);
-    lv_obj_set_style_image_recolor(img_lte, STATUSBAR_TEXT_COLOR, 0);
-    
-    ui_widget_t *lte_w = ui_widget_create(img_lte);
-    ui_icon_state_t *lte_st = (ui_icon_state_t*)malloc(sizeof(ui_icon_state_t));
-    if (lte_st) { lte_st->current_level = 4; ui_widget_set_user_data(lte_w, lte_st); }
-    ui_widget_register_event(lte_w, UI_EVENT_LTE_STATUS, on_lte_status);
-    ui_component_register_widget(comp, lte_w);
+    lv_image_set_src(
+        statusbar->lte_icon,
+        LTE_ICONS[clamp_level_range(statusbar->states.lte_level, 0, (int)(sizeof(LTE_ICONS) / sizeof(LTE_ICONS[0])) - 1)]
+    );
+    lv_obj_set_style_image_recolor(statusbar->lte_icon, lv_color_hex(statusbar->data.text_color), 0);
+    lv_obj_add_event_cb(statusbar->lte_icon, on_lte_level_update, UI_EVENT_LTE_LEVEL_UPDATE, statusbar);
 
     /* 4. Battery Widget */
-    lv_obj_t *img_bat = lv_image_create(right_box);
-    lv_image_set_src(img_bat, BAT_ICONS[4]);
-    lv_obj_set_style_image_recolor(img_bat, STATUSBAR_TEXT_COLOR, 0);
-    
-    ui_widget_t *bat_w = ui_widget_create(img_bat);
-    ui_bat_state_t *bat_st = (ui_bat_state_t*)malloc(sizeof(ui_bat_state_t));
-    if (bat_st) { bat_st->current_level = 4; bat_st->is_charging = false; ui_widget_set_user_data(bat_w, bat_st); }
-    ui_widget_register_event(bat_w, UI_EVENT_BATTERY_STATUS, on_battery_status);
-    ui_component_register_widget(comp, bat_w);
+    int battery_icon_index = clamp_level_range(
+        statusbar->states.battery_level,
+        0,
+        (int)(sizeof(BAT_ICONS) / sizeof(BAT_ICONS[0])) - 1
+    );
+    int battery_charging_icon_index = clamp_level_range(
+        statusbar->states.battery_level,
+        0,
+        (int)(sizeof(BAT_CHARGING_ICONS) / sizeof(BAT_CHARGING_ICONS[0])) - 1
+    );
+    lv_image_set_src(
+        statusbar->battery_icon,
+        statusbar->states.battery_charging ? BAT_CHARGING_ICONS[battery_charging_icon_index] : BAT_ICONS[battery_icon_index]
+    );
+    lv_obj_set_style_image_recolor(statusbar->battery_icon, lv_color_hex(statusbar->data.text_color), 0);
+    lv_obj_add_event_cb(statusbar->battery_icon, on_battery_level_update, UI_EVENT_BATTERY_LEVEL_UPDATE, statusbar);
+    lv_obj_add_event_cb(statusbar->battery_icon, on_battery_charging_update, UI_EVENT_BATTERY_CHARGING_UPDATE, statusbar);
 
-    return comp;
+    return 0;
 }
+

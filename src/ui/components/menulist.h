@@ -7,6 +7,33 @@
 extern "C" {
 #endif
 
+// Preset variables
+#define UI_PRESET_MENULIST_LINE_SPACE                  5               // Item space
+#define UI_PRESET_MENULIST_LINE_HEIGHT                 40              // Item height
+#define UI_PRESET_MENULIST_CONTAINER_BG_COLOR          0x000000        // Container background color
+#define UI_PRESET_MENULIST_ITEM_BG_COLOR               0x000000        // Item backgorund color
+#define UI_PRESET_MENULIST_ITEM_HIGHLIGHT_COLOR        0x000000        // Selected item highlight color
+#define UI_PRESET_MENULIST_ENABLE_SCROLL               1               // Enable scroll by default
+#define UI_PRESET_MENULIST_MAX_ITEM                    32              // Max item count
+
+// user defined variables
+typedef struct ui_menulist_data{
+    int line_space;
+    int line_height;
+    int bg_color;
+    int bg_opa;
+    int item_color;
+    int highlight_color;
+    int enable_scroll;
+}ui_menulist_data_t;
+
+typedef struct ui_menulist{
+    ui_component_t component;
+    ui_menulist_data_t data;
+} ui_menulist_t;
+
+
+
 /**
  * 创建菜单列表组件
  * @param parent 父对象
@@ -16,7 +43,7 @@ extern "C" {
  * @param h 高度
  * @return 列表容器对象
  */
-lv_obj_t *ui_create_menulist(lv_obj_t *parent, int w, int h);
+ui_menulist_t *ui_create_menulist(lv_obj_t *parent);
 
 /**
  * 添加菜单项 (按钮)
@@ -25,21 +52,21 @@ lv_obj_t *ui_create_menulist(lv_obj_t *parent, int w, int h);
  * @param click_cb 点击事件回调
  * @return 新创建的按钮对象
  */
-lv_obj_t *ui_menulist_add_item(lv_obj_t *list, const char *text, lv_event_cb_t click_cb);
+lv_obj_t *ui_menulist_add_item_text(ui_menulist_t *menulist, const char *text, lv_event_cb_t click_cb);
 
 /**
  * 设置选中项 (高亮)
  * @param list 菜单列表对象
  * @param index 索引 (0 based)
  */
-void ui_menulist_set_selected(lv_obj_t *list, int index);
+void ui_menulist_set_selected(ui_menulist_t *menulist, int index);
 
 /**
  * 获取当前选中项索引
  * @param list 菜单列表对象
  * @return 索引，无选中返回 -1
  */
-int ui_menulist_get_selected(lv_obj_t *list);
+int ui_menulist_get_selected(ui_menulist_t *menulist);
 
 #ifdef __cplusplus
 }

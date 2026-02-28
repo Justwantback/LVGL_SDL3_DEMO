@@ -1,28 +1,41 @@
-#include "lvgl.h"
-#include "comps.h"
-#include "widget.h"
-#include "component/statusbar.h"
+#include "../../third_party/lvgl/lvgl.h"
+#include "components/statusbar.h"
 #include <stdio.h>
+#include "page.h"
+#include "ui_cfg.h"
+#include <stdlib.h>
 
-/* 测试页面 */
-void ui_page_create_test(lv_obj_t *parent)
+
+ui_page_t *ui_page_create(lv_obj_t *parent)
 {
-    /* 1. 创建状态栏 Component */
-    ui_component_t *statusbar = ui_statusbar_create(parent);
-    
-    /* 2. 模拟事件分发 */
-    ui_event_param_time_t time_param = {12, 30};
-    ui_component_dispatch_event(statusbar, UI_EVENT_TIME_UPDATE, &time_param);
+    ui_page_t *page = (ui_page_t *)malloc(sizeof(ui_page_t));
+    if(!page)
+        return NULL;
+    page->container = lv_obj_create(parent);
+    return page;
+}
 
-    /* 3. 模拟触发器检测 (Trigger Check) */
-    /* 假设这是来自底层的 RSSI 信号强度原始值 */
-    int rssi_raw = -90; 
+int ui_page_init(ui_page_t *page)
+{
+    if(!page)
+        return UI_RET_ERR_INVALID_PARAM;
     
-    /* 调用 check_triggers，内部会：
-       1. 找到 wifi_widget
-       2. 执行 trigger_wifi_check(rssi_raw)
-       3. trigger 发现信号太弱，返回 UI_EVENT_WIFI_STATUS
-       4. 自动 process 该事件，更新图标为 0 格
-    */
-    ui_component_check_triggers(statusbar, &rssi_raw);
+    return UI_RET_OK;
+}
+
+lv_obj_t *ui_page_get_container(ui_page_t *page)
+{
+    if(!page)
+    {
+        return NULL;
+    }
+    return page->container;
+}
+
+int ui_page_destroy(ui_page_t *page)
+{
+    if(!page)
+        return UI_RET_ERR_INVALID_PARAM;
+    free(page);
+    return UI_RET_OK;
 }

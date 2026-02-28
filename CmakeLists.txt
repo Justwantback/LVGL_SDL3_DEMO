@@ -12,6 +12,9 @@ add_custom_target(run
 include_directories(
     ${CMAKE_SOURCE_DIR}/include
     ${CMAKE_SOURCE_DIR}/src/sdl2lvgl
+    ${CMAKE_SOURCE_DIR}/src/ui
+    ${CMAKE_SOURCE_DIR}/src/ui/components
+    ${CMAKE_SOURCE_DIR}/src/ui/pages
     ${CMAKE_SOURCE_DIR}/third_party/lvgl
     ${CMAKE_SOURCE_DIR}/third_party/lvgl/../
     ${CMAKE_SOURCE_DIR}/third_party/lvgl/src

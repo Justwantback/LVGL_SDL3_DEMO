@@ -1,0 +1,15 @@
+CompileFlags:
+  Add:
+    - -I./include
+    - -I./src
+    - -I./src/sdl2lvgl
+    - -I./src/ui
+    - -I./src/ui/components
+    - -I./src/ui/pages
+    - -I./third_party/lvgl
+    - -I./third_party/lvgl/src
+
+Diagnostics:
+  Suppress: "*"
+  UnusedIncludes: None
+  MissingIncludes: None
