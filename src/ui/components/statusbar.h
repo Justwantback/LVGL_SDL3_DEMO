@@ -5,7 +5,7 @@
 #include "lvgl/lvgl.h"
 #include <stdbool.h>
 // Preset variables
-#define UI_PRESET_STATUSBAR_HEIGHT                 30
+#define UI_PRESET_STATUSBAR_HEIGHT                 20
 #define UI_PRESET_STATUSBAR_BG_COLOR               0x000000
 #define UI_PRESET_STATUSBAR_BG_OPA                 255
 #define UI_PRESET_STATUSBAR_ICON_GAP               10

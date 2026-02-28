@@ -8,10 +8,7 @@ extern "C" {
 #include "page.h"
 #include "comps.h"
 
-typedef struct ui_desktop_page{
-    ui_page_t page;
-    ui_component_t *status_bar;
-}ui_desktop_page_t;
+
 
 
 

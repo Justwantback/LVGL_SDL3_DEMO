@@ -7,8 +7,14 @@ uint32_t UI_EVENT_TIME_UPDATE;
 uint32_t UI_EVENT_WIFI_LEVEL_UPDATE;
 uint32_t UI_EVENT_LTE_LEVEL_UPDATE;
 uint32_t UI_EVENT_BATTERY_LEVEL_UPDATE;
-uint32_t UI_EVENT_BATTERY_CHARGING_UPDATE;
+uint32_t UI_EVENT_BATTERY_CHARGING_UPDATE; 
 
+// stash event source timer & event_source_functions
+typedef struct ui_events_source{
+    uint32_t event_id;
+    void (*event_source_function)(void);
+    
+}ui_events_source_t;
 
 void ui_events_init(void)
 {
@@ -21,7 +27,10 @@ void ui_events_init(void)
 }
 
 
-
+ui_events_source_t *ui_events_source_create(void)
+{
+    
+}
 
 
 
