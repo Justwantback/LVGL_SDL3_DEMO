@@ -3,6 +3,20 @@ project(LVGL_SDL3_DEMO)
 
 set(CMAKE_C_STANDARD 11)
 
+# 启用 CMake 颜色输出
+if(NOT DEFINED CMAKE_COLOR_MAKEFILE)
+  set(CMAKE_COLOR_MAKEFILE ON)
+endif()
+# 启用编译器诊断信息颜色（CMake 3.24+）
+set(CMAKE_COLOR_DIAGNOSTICS ON)
+# 编译器级别的彩色诊断参数
+add_compile_options(
+    $<$<C_COMPILER_ID:GNU>:-fdiagnostics-color=always>
+    $<$<C_COMPILER_ID:Clang>:-fcolor-diagnostics>
+)
+# 日志级别（可选，VERBOSE 会显示更多细节）
+set(CMAKE_MESSAGE_LOG_LEVEL "VERBOSE")
+
 add_custom_target(run
     COMMAND $<TARGET_FILE:${PROJECT_NAME}>
     DEPENDS ${PROJECT_NAME}

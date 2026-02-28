@@ -2,7 +2,7 @@
 #define __MENULIST_H__
 
 #include "lvgl.h"
-
+#include "comps.h"
 #ifdef __cplusplus
 extern "C" {
 #endif

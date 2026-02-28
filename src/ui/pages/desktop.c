@@ -7,15 +7,9 @@
 #include "statusbar.h"
 
 
-typedef struct ui_desktop_page{
-    ui_page_t page;
-    ui_component_t *status_bar;
-}ui_desktop_page_t;
-
-
 ui_desktop_page_t * ui_desktop_page_create(lv_obj_t *parent)
 {
-    ui_desktop_page_t *page = ui_page_create();
+    ui_desktop_page_t *page = ui_page_create(parent);
     if(!page)
         return NULL;
     page->status_bar = ui_statusbar_create(ui_page_get_container(page));

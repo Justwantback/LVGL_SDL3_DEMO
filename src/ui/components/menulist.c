@@ -118,7 +118,7 @@ void ui_menulist_set_selected(ui_menulist_t *menulist, int index)
 
     uint32_t count = lv_obj_get_child_cnt(ui_component_get_container(menulist));
     for (uint32_t i = 0; i < count; i++) {
-        lv_obj_t *child = lv_obj_get_child(ui_component_get_container(menulist));
+        lv_obj_t *child = lv_obj_get_child(ui_component_get_container(menulist), i);
         
         /* 清除所有项的选中状态 */
         lv_obj_remove_state(child, LV_STATE_CHECKED);
@@ -138,7 +138,7 @@ int ui_menulist_get_selected(ui_menulist_t *menulist)
     
     uint32_t count = lv_obj_get_child_cnt(ui_component_get_container(menulist));
     for (uint32_t i = 0; i < count; i++) {
-        lv_obj_t *child = lv_obj_get_child(ui_component_get_container(menulist));
+        lv_obj_t *child = lv_obj_get_child(ui_component_get_container(menulist), i);
         if (lv_obj_has_state(child, LV_STATE_CHECKED)) {
             return (int)i;
         }

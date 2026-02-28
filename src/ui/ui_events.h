@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-
+#include <stdint.h>
 // STATUS BAR EVENTS
 extern uint32_t UI_EVENT_TIME_UPDATE;
 extern uint32_t UI_EVENT_WIFI_LEVEL_UPDATE;

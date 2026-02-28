@@ -9,22 +9,22 @@
 
 // resource definitions
 static const char *WIFI_ICONS[] = {
-    UI_RES_IMG_WIFI_1, UI_RES_IMG_WIFI_2, UI_RES_IMG_WIFI_3, UI_RES_IMG_WIFI_4, UI_RES_IMG_WIFI_5
+    UI_RES_IMG_WIFI_0, UI_RES_IMG_WIFI_1, UI_RES_IMG_WIFI_2, UI_RES_IMG_WIFI_3, UI_RES_IMG_WIFI_4
 };
 static const char *LTE_ICONS[] = {
-    UI_RES_IMG_LTE_1, UI_RES_IMG_LTE_2, UI_RES_IMG_LTE_3, UI_RES_IMG_LTE_4, UI_RES_IMG_LTE_5
+    UI_RES_IMG_LTE_0, UI_RES_IMG_LTE_1, UI_RES_IMG_LTE_2, UI_RES_IMG_LTE_3, UI_RES_IMG_LTE_4, UI_RES_IMG_LTE_5
 };
 
 static const char *LTE_ERR_ICONS[] = {
-    UI_RES_IMG_LTE_ERR_1, UI_RES_IMG_LTE_ERR_2, UI_RES_IMG_LTE_ERR_3, UI_RES_IMG_LTE_ERR_4, UI_RES_IMG_LTE_ERR_5
+    UI_RES_IMG_LTE_ERR_0, UI_RES_IMG_LTE_ERR_1, UI_RES_IMG_LTE_ERR_2, UI_RES_IMG_LTE_ERR_3, UI_RES_IMG_LTE_ERR_4, UI_RES_IMG_LTE_ERR_5
 };
 
 static const char *BAT_ICONS[] = {
-    UI_RES_IMG_BAT_1, UI_RES_IMG_BAT_2, UI_RES_IMG_BAT_3, UI_RES_IMG_BAT_4, UI_RES_IMG_BAT_5
+    UI_RES_IMG_BAT_0, UI_RES_IMG_BAT_1, UI_RES_IMG_BAT_2, UI_RES_IMG_BAT_3, UI_RES_IMG_BAT_4
 };
 
 static const char *BAT_CHARGING_ICONS[] = {
-    UI_RES_IMG_BAT_CHARGING_1, UI_RES_IMG_BAT_CHARGING_2, UI_RES_IMG_BAT_CHARGING_3, UI_RES_IMG_BAT_CHARGING_4, UI_RES_IMG_BAT_CHARGING_5
+    UI_RES_IMG_BAT_CHARGING_0, UI_RES_IMG_BAT_CHARGING_1, UI_RES_IMG_BAT_CHARGING_2, UI_RES_IMG_BAT_CHARGING_3, UI_RES_IMG_BAT_CHARGING_4
 };
 
 
@@ -116,7 +116,7 @@ static void on_battery_level_update(lv_event_t * e)
 
 static void on_battery_charging_timer(lv_timer_t *timer)
 {
-    ui_statusbar_t *statusbar = (ui_statusbar_t *)timer->user_data;
+    ui_statusbar_t *statusbar = lv_obj_get_user_data(timer);
     if (!statusbar || !statusbar->battery_icon || !lv_obj_is_valid(statusbar->battery_icon)) {
         if (statusbar) {
             statusbar->battery_anim_timer = NULL;
@@ -199,7 +199,7 @@ ui_statusbar_t *ui_statusbar_create(lv_obj_t *parent)
     
     statusbar->left_box = lv_obj_create(cont);
     statusbar->right_box = lv_obj_create(cont);
-    statusbar->time_label = lv_label_create(statusbar->left_box);
+    //statusbar->time_label = lv_label_create(statusbar->left_box);
     statusbar->wifi_icon = lv_image_create(statusbar->right_box);
     statusbar->lte_icon = lv_image_create(statusbar->right_box);
     statusbar->battery_icon = lv_image_create(statusbar->right_box);

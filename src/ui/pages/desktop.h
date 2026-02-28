@@ -5,8 +5,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-
+#include "page.h"
+#include "comps.h"
 
 typedef struct ui_desktop_page{
     ui_page_t page;

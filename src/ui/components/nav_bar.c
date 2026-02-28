@@ -70,7 +70,7 @@ int ui_nav_bar_init(ui_nav_bar_t *nav_bar, ui_nav_bar_data_t *data)
     lv_obj_set_style_text_color(ui_component_get_container(nav_bar), lv_color_hex(nav_bar->data.text_color), 0);
 
     // use text size variable
-    lv_obj_set_style_text_font(ui_component_get_container(nav_bar), lv_font_get_name(nav_bar->data.text_size), 0);
+    //lv_obj_set_style_text_font(ui_component_get_container(nav_bar), lv_font_get_name(nav_bar->data.text_size), 0);
 
     return UI_RET_OK;
 }
@@ -83,8 +83,8 @@ int ui_nav_bar_add_item_text(ui_nav_bar_t *nav_bar, const char *text)
     lv_obj_t *item = lv_label_create(ui_component_get_container(nav_bar));
     lv_obj_set_size(item, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
     lv_label_set_text(item, text);
-    lv_label_set_style_text_color(item, lv_color_hex(nav_bar->data.text_color), 0);
-    lv_label_set_style_text_font(item, lv_font_get_name(nav_bar->data.text_size), 0);
+    lv_obj_set_style_text_color(item, lv_color_hex(nav_bar->data.text_color), 0);
+    //lv_label_set_style_text_font(item, lv_font_get_name(nav_bar->data.text_size), 0);
     return UI_RET_OK;
 }
 
