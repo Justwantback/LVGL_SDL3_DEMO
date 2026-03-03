@@ -6,6 +6,10 @@ CompileFlags:
     - -I./src/ui
     - -I./src/ui/components
     - -I./src/ui/pages
+    - -I./src/ui/events
+    - -I./src/eventos
+    - -I./src/logic
+    - -I./src/smev
     - -I./third_party/lvgl
     - -I./third_party/lvgl/src
 

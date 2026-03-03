@@ -1,7 +1,7 @@
 #ifndef __UI_COMPONENT_STATUSBAR_H__
 #define __UI_COMPONENT_STATUSBAR_H__
 
-#include "../comps.h"
+#include "comps.h"
 #include "lvgl/lvgl.h"
 #include <stdbool.h>
 // Preset variables

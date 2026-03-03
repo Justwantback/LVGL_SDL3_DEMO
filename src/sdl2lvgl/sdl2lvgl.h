@@ -3,24 +3,40 @@
 
 #include "lvgl/lvgl.h"
 #include "SDL3/SDL.h"
+#include <stdint.h>
+#include <stdbool.h>
 
-/* ================= 配置 ================= */
-#define WINDOW_NAME "MQ80_UI_Demo LVGL9.2"
-#define WIDTH   320
-#define HEIGHT  240
-#define BUF_HEIGHT 40
-#define BYTE_PER_PIXEL (LV_COLOR_FORMAT_GET_SIZE(LV_COLOR_FORMAT_ARGB8888))
+/* 最多支持两块显示屏 */
+#define SDL2LVGL_MAX_DISPLAYS 2
+#define SDL2LVGL_DEFAULT_BUF_HEIGHT 40
+#define SDL2LVGL_WINDOW_POS_AUTO (-1)
 
+typedef struct sdl2lvgl_display_cfg {
+    const char *window_name;
+    int32_t width;
+    int32_t height;
+    int32_t window_x;
+    int32_t window_y;
+    uint16_t buf_height;
+    bool enable_pointer;
+    bool enable_keyboard;
+} sdl2lvgl_display_cfg_t;
 
+typedef void (*sdl2lvgl_per_frame_cb_t)(void);
+
+int sdl2lvgl_init(const sdl2lvgl_display_cfg_t *cfgs, uint8_t display_count);
+void sdl2lvgl_set_per_frame_cb(sdl2lvgl_per_frame_cb_t cb);
+void sdl2lvgl_loop(void);
+void sdl2lvgl_stop(void);
+void sdl2lvgl_shutdown(void);
+
+lv_display_t *sdl2lvgl_get_display(uint8_t index);
+uint8_t sdl2lvgl_get_display_count(void);
+
+/* 兼容旧接口（单屏） */
 int sdl_init(void);
-void disp_flush(lv_display_t *disp,const lv_area_t *area,uint8_t *px_map);
 void lv_port_disp_init(void);
-void mouse_read_cb(lv_indev_t *indev,lv_indev_data_t *data);
 void lv_port_input_init(void);
-void sdl_handle_event(SDL_Event *e);
-void sdl_handler_loop();
+void sdl_handler_loop(void);
 
 #endif
-
-
-

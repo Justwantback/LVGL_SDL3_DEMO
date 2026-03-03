@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.30)
 project(LVGL_SDL3_DEMO)
 
 set(CMAKE_C_STANDARD 11)
+find_package(Threads REQUIRED)
 
 # 启用 CMake 颜色输出
 if(NOT DEFINED CMAKE_COLOR_MAKEFILE)
@@ -17,18 +18,32 @@ add_compile_options(
 # 日志级别（可选，VERBOSE 会显示更多细节）
 set(CMAKE_MESSAGE_LOG_LEVEL "VERBOSE")
 
-add_custom_target(run
-    COMMAND $<TARGET_FILE:${PROJECT_NAME}>
-    DEPENDS ${PROJECT_NAME}
-)
+# run 目标：在独立 PowerShell 窗口中启动应用（用于日志输出）
+if(WIN32)
+    add_custom_target(run
+        COMMAND powershell -ExecutionPolicy Bypass -File
+            "${CMAKE_SOURCE_DIR}/scripts/run_with_log_terminal.ps1"
+            -BuildDir "${CMAKE_BINARY_DIR}"
+        DEPENDS ${PROJECT_NAME}
+    )
+else()
+    add_custom_target(run
+        COMMAND $<TARGET_FILE:${PROJECT_NAME}>
+        DEPENDS ${PROJECT_NAME}
+    )
+endif()
 
 # 包含目录
 include_directories(
     ${CMAKE_SOURCE_DIR}/include
+    ${CMAKE_SOURCE_DIR}/src
     ${CMAKE_SOURCE_DIR}/src/sdl2lvgl
+    ${CMAKE_SOURCE_DIR}/src/smev
+    ${CMAKE_SOURCE_DIR}/src/eventos
     ${CMAKE_SOURCE_DIR}/src/ui
     ${CMAKE_SOURCE_DIR}/src/ui/components
     ${CMAKE_SOURCE_DIR}/src/ui/pages
+    ${CMAKE_SOURCE_DIR}/src/logic
     ${CMAKE_SOURCE_DIR}/third_party/lvgl
     ${CMAKE_SOURCE_DIR}/third_party/lvgl/../
     ${CMAKE_SOURCE_DIR}/third_party/lvgl/src
@@ -65,6 +80,7 @@ add_executable(${PROJECT_NAME} ${PROJECT_SOURCE_DIR}/src/main.c ${SOURCES} ${LVG
 # 链接库
 target_link_libraries(${PROJECT_NAME}
     SDL3
+    Threads::Threads
 )
 
 

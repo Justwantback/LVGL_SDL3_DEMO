@@ -1,333 +1,532 @@
 #include "sdl2lvgl.h"
-#include "SDL3/SDL.h"
-#include "lvgl/lvgl.h"
 #include "core/lv_group.h"
 
-/* ================= SDL 全局 ================= */
-static SDL_Window   *g_window   = NULL;
-static SDL_Renderer *g_renderer = NULL;
-static SDL_Texture  *g_texture  = NULL;
-static bool running = true;
-
-/* ================= 输入状态 ================= */
-static int16_t mouse_x = 0;
-static int16_t mouse_y = 0;
-static bool mouse_pressed = false;
-
-/* ================= 键盘状态 ================= */
+#define SDL2LVGL_BPP (LV_COLOR_FORMAT_GET_SIZE(LV_COLOR_FORMAT_ARGB8888))
 #define KEYBOARD_BUFFER_SIZE 32
-static uint32_t keyboard_buf[KEYBOARD_BUFFER_SIZE];
-static uint8_t  keyboard_buf_head = 0;
-static uint8_t  keyboard_buf_tail = 0;
-static bool     keyboard_dummy_read = false;  /* 用于发送 RELEASED 状态 */
-static lv_indev_t *g_keyboard_indev = NULL;
 
-static bool keyboard_buf_push(uint32_t key);
-static uint32_t keyboard_buf_pop(void);
+typedef struct sdl2lvgl_display_ctx {
+    sdl2lvgl_display_cfg_t cfg;
+    SDL_Window *window;
+    SDL_Renderer *renderer;
+    SDL_Texture *texture;
+    SDL_WindowID window_id;
 
-/* 将 UTF-8 字符串中的字符依次推入键盘缓冲（支持多字节） */
-static void keyboard_push_utf8(const char *text)
+    lv_display_t *lv_disp;
+    lv_indev_t *pointer_indev;
+    lv_indev_t *keyboard_indev;
+
+    uint8_t *buf1;
+    uint8_t *buf2;
+    uint32_t buf_size;
+
+    int16_t mouse_x;
+    int16_t mouse_y;
+    bool mouse_pressed;
+
+    uint32_t keyboard_buf[KEYBOARD_BUFFER_SIZE];
+    uint8_t keyboard_head;
+    uint8_t keyboard_tail;
+    bool keyboard_dummy_read;
+} sdl2lvgl_display_ctx_t;
+
+static sdl2lvgl_display_ctx_t g_displays[SDL2LVGL_MAX_DISPLAYS];
+static uint8_t g_display_count = 0;
+static bool g_running = false;
+static bool g_initialized = false;
+static sdl2lvgl_per_frame_cb_t g_per_frame_cb = NULL;
+
+void sdl2lvgl_set_per_frame_cb(sdl2lvgl_per_frame_cb_t cb)
 {
-    if (!text) return;
+    g_per_frame_cb = cb;
+}
+
+static sdl2lvgl_display_ctx_t *find_display_by_window(SDL_WindowID window_id)
+{
+    for (uint8_t i = 0; i < g_display_count; i++) {
+        if (g_displays[i].window_id == window_id) {
+            return &g_displays[i];
+        }
+    }
+    return NULL;
+}
+
+static bool keyboard_buf_empty(const sdl2lvgl_display_ctx_t *ctx)
+{
+    return ctx->keyboard_head == ctx->keyboard_tail;
+}
+
+static bool keyboard_buf_push(sdl2lvgl_display_ctx_t *ctx, uint32_t key)
+{
+    uint8_t next = (uint8_t)((ctx->keyboard_tail + 1U) % KEYBOARD_BUFFER_SIZE);
+    if (next == ctx->keyboard_head) {
+        return false;
+    }
+    ctx->keyboard_buf[ctx->keyboard_tail] = key;
+    ctx->keyboard_tail = next;
+    return true;
+}
+
+static uint32_t keyboard_buf_pop(sdl2lvgl_display_ctx_t *ctx)
+{
+    if (keyboard_buf_empty(ctx)) {
+        return 0;
+    }
+    uint32_t key = ctx->keyboard_buf[ctx->keyboard_head];
+    ctx->keyboard_head = (uint8_t)((ctx->keyboard_head + 1U) % KEYBOARD_BUFFER_SIZE);
+    return key;
+}
+
+static void keyboard_push_utf8(sdl2lvgl_display_ctx_t *ctx, const char *text)
+{
+    if (text == NULL) {
+        return;
+    }
+
     while (*text) {
         uint32_t cp = 0;
         unsigned char c = (unsigned char)*text++;
-        if (c < 0x80) {
+        if (c < 0x80U) {
             cp = c;
-        } else if ((c & 0xE0) == 0xC0) {
-            cp = c & 0x1F;
-            if (*text) { cp = (cp << 6) | (*text++ & 0x3F); }
-        } else if ((c & 0xF0) == 0xE0) {
-            cp = c & 0x0F;
-            if (*text) { cp = (cp << 6) | (*text++ & 0x3F); }
-            if (*text) { cp = (cp << 6) | (*text++ & 0x3F); }
-        } else if ((c & 0xF8) == 0xF0) {
-            cp = c & 0x07;
-            if (*text) { cp = (cp << 6) | (*text++ & 0x3F); }
-            if (*text) { cp = (cp << 6) | (*text++ & 0x3F); }
-            if (*text) { cp = (cp << 6) | (*text++ & 0x3F); }
         }
-        if (cp) keyboard_buf_push(cp);
+        else if ((c & 0xE0U) == 0xC0U) {
+            cp = c & 0x1FU;
+            if (*text) {
+                cp = (cp << 6) | ((unsigned char)*text++ & 0x3FU);
+            }
+        }
+        else if ((c & 0xF0U) == 0xE0U) {
+            cp = c & 0x0FU;
+            if (*text) {
+                cp = (cp << 6) | ((unsigned char)*text++ & 0x3FU);
+            }
+            if (*text) {
+                cp = (cp << 6) | ((unsigned char)*text++ & 0x3FU);
+            }
+        }
+        else if ((c & 0xF8U) == 0xF0U) {
+            cp = c & 0x07U;
+            if (*text) {
+                cp = (cp << 6) | ((unsigned char)*text++ & 0x3FU);
+            }
+            if (*text) {
+                cp = (cp << 6) | ((unsigned char)*text++ & 0x3FU);
+            }
+            if (*text) {
+                cp = (cp << 6) | ((unsigned char)*text++ & 0x3FU);
+            }
+        }
+
+        if (cp != 0U) {
+            (void)keyboard_buf_push(ctx, cp);
+        }
     }
 }
 
-/* SDL 键码转 LV_KEY_* 控制键 */
 static uint32_t keycode_to_lv_key(SDL_Keycode sdl_key)
 {
-    switch(sdl_key) {
-        case SDLK_RIGHT:
-        case SDLK_KP_PLUS:
-            return LV_KEY_RIGHT;
-        case SDLK_LEFT:
-        case SDLK_KP_MINUS:
-            return LV_KEY_LEFT;
-        case SDLK_UP:
-            return LV_KEY_UP;
-        case SDLK_DOWN:
-            return LV_KEY_DOWN;
-        case SDLK_ESCAPE:
-            return LV_KEY_ESC;
-        case SDLK_BACKSPACE:
-            return LV_KEY_BACKSPACE;
-        case SDLK_DELETE:
-            return LV_KEY_DEL;
-        case SDLK_KP_ENTER:
-        case SDLK_RETURN:
-            return LV_KEY_ENTER;
-        case SDLK_TAB:
-        case SDLK_PAGEDOWN:
-            return LV_KEY_NEXT;
-        case SDLK_PAGEUP:
-            return LV_KEY_PREV;
-        case SDLK_HOME:
-            return LV_KEY_HOME;
-        case SDLK_END:
-            return LV_KEY_END;
-        default:
-            return 0;  /* 非控制键，由 TEXT_INPUT 处理 */
+    switch (sdl_key) {
+    case SDLK_RIGHT:
+    case SDLK_KP_PLUS:
+        return LV_KEY_RIGHT;
+    case SDLK_LEFT:
+    case SDLK_KP_MINUS:
+        return LV_KEY_LEFT;
+    case SDLK_UP:
+        return LV_KEY_UP;
+    case SDLK_DOWN:
+        return LV_KEY_DOWN;
+    case SDLK_ESCAPE:
+        return LV_KEY_ESC;
+    case SDLK_BACKSPACE:
+        return LV_KEY_BACKSPACE;
+    case SDLK_DELETE:
+        return LV_KEY_DEL;
+    case SDLK_KP_ENTER:
+    case SDLK_RETURN:
+        return LV_KEY_ENTER;
+    case SDLK_TAB:
+    case SDLK_PAGEDOWN:
+        return LV_KEY_NEXT;
+    case SDLK_PAGEUP:
+        return LV_KEY_PREV;
+    case SDLK_HOME:
+        return LV_KEY_HOME;
+    case SDLK_END:
+        return LV_KEY_END;
+    default:
+        return 0;
     }
 }
 
-
-/* =========================================================
- * SDL 初始化
- * ========================================================= */
-int sdl_init(void)
+static void flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map)
 {
-    if (SDL_Init(SDL_INIT_VIDEO) < 0) {
-        SDL_Log("SDL init failed: %s", SDL_GetError());
+    sdl2lvgl_display_ctx_t *ctx = (sdl2lvgl_display_ctx_t *)lv_display_get_user_data(disp);
+    if (ctx == NULL || ctx->texture == NULL) {
+        lv_display_flush_ready(disp);
+        return;
+    }
+
+    SDL_Rect rect;
+    rect.x = area->x1;
+    rect.y = area->y1;
+    rect.w = area->x2 - area->x1 + 1;
+    rect.h = area->y2 - area->y1 + 1;
+
+    SDL_UpdateTexture(ctx->texture, &rect, px_map, rect.w * SDL2LVGL_BPP);
+    lv_display_flush_ready(disp);
+}
+
+static void pointer_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
+{
+    sdl2lvgl_display_ctx_t *ctx = (sdl2lvgl_display_ctx_t *)lv_indev_get_user_data(indev);
+    if (ctx == NULL) {
+        data->state = LV_INDEV_STATE_RELEASED;
+        return;
+    }
+
+    data->point.x = ctx->mouse_x;
+    data->point.y = ctx->mouse_y;
+    data->state = ctx->mouse_pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+}
+
+static void keyboard_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
+{
+    sdl2lvgl_display_ctx_t *ctx = (sdl2lvgl_display_ctx_t *)lv_indev_get_user_data(indev);
+    if (ctx == NULL) {
+        data->state = LV_INDEV_STATE_RELEASED;
+        return;
+    }
+
+    if (ctx->keyboard_dummy_read) {
+        ctx->keyboard_dummy_read = false;
+        data->state = LV_INDEV_STATE_RELEASED;
+    }
+    else if (!keyboard_buf_empty(ctx)) {
+        ctx->keyboard_dummy_read = true;
+        data->state = LV_INDEV_STATE_PRESSED;
+        data->key = keyboard_buf_pop(ctx);
+    }
+    else {
+        data->state = LV_INDEV_STATE_RELEASED;
+    }
+}
+
+static void keyboard_flush_to_lvgl(sdl2lvgl_display_ctx_t *ctx)
+{
+    if (ctx == NULL || ctx->keyboard_indev == NULL) {
+        return;
+    }
+
+    while (!keyboard_buf_empty(ctx)) {
+        lv_indev_read(ctx->keyboard_indev);
+        lv_indev_read(ctx->keyboard_indev);
+    }
+}
+
+static int create_one_display(sdl2lvgl_display_ctx_t *ctx, uint8_t index)
+{
+    const char *title = ctx->cfg.window_name ? ctx->cfg.window_name : "LVGL SDL3 Display";
+    uint16_t buf_height = ctx->cfg.buf_height == 0U ? SDL2LVGL_DEFAULT_BUF_HEIGHT : ctx->cfg.buf_height;
+    int32_t window_x = ctx->cfg.window_x;
+    int32_t window_y = ctx->cfg.window_y;
+
+    if (window_x == SDL2LVGL_WINDOW_POS_AUTO) {
+        window_x = 80 + ((int32_t)index * 60);
+    }
+    if (window_y == SDL2LVGL_WINDOW_POS_AUTO) {
+        window_y = 80 + ((int32_t)index * 60);
+    }
+
+    ctx->window = SDL_CreateWindow(
+        title,
+        ctx->cfg.width,
+        ctx->cfg.height,
+        SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE
+    );
+    if (ctx->window == NULL) {
+        SDL_Log("SDL_CreateWindow failed: %s", SDL_GetError());
         return -1;
     }
 
-    g_window = SDL_CreateWindow(
-        WINDOW_NAME,
-        WIDTH, HEIGHT,
-        SDL_WINDOW_HIGH_PIXEL_DENSITY
-    );
+    SDL_SetWindowPosition(ctx->window, window_x, window_y);
+    SDL_SetWindowBordered(ctx->window, true);
+    SDL_SetWindowResizable(ctx->window, true);
 
-    g_renderer = SDL_CreateRenderer(g_window, NULL);
-    g_texture  = SDL_CreateTexture(
-        g_renderer,
+    ctx->renderer = SDL_CreateRenderer(ctx->window, NULL);
+    if (ctx->renderer == NULL) {
+        SDL_Log("SDL_CreateRenderer failed: %s", SDL_GetError());
+        return -1;
+    }
+
+    ctx->texture = SDL_CreateTexture(
+        ctx->renderer,
         SDL_PIXELFORMAT_ARGB8888,
         SDL_TEXTUREACCESS_STREAMING,
-        WIDTH, HEIGHT
+        ctx->cfg.width,
+        ctx->cfg.height
     );
-
-    if (!g_window || !g_renderer || !g_texture) {
-        SDL_Log("SDL create failed: %s", SDL_GetError());
+    if (ctx->texture == NULL) {
+        SDL_Log("SDL_CreateTexture failed: %s", SDL_GetError());
         return -1;
     }
 
-    /* SDL3 要求传入窗口参数才能接收 SDL_EVENT_TEXT_INPUT */
-    SDL_StartTextInput(g_window);
+    ctx->buf_size = (uint32_t)(ctx->cfg.width * buf_height * SDL2LVGL_BPP);
+    ctx->buf1 = (uint8_t *)SDL_malloc(ctx->buf_size);
+    ctx->buf2 = (uint8_t *)SDL_malloc(ctx->buf_size);
+    if (ctx->buf1 == NULL || ctx->buf2 == NULL) {
+        SDL_Log("SDL_malloc display buffers failed");
+        return -1;
+    }
+
+    ctx->lv_disp = lv_display_create(ctx->cfg.width, ctx->cfg.height);
+    if (ctx->lv_disp == NULL) {
+        SDL_Log("lv_display_create failed");
+        return -1;
+    }
+    lv_display_set_color_format(ctx->lv_disp, LV_COLOR_FORMAT_ARGB8888);
+    lv_display_set_user_data(ctx->lv_disp, ctx);
+    lv_display_set_flush_cb(ctx->lv_disp, flush_cb);
+    lv_display_set_buffers(ctx->lv_disp, ctx->buf1, ctx->buf2, ctx->buf_size, LV_DISPLAY_RENDER_MODE_PARTIAL);
+
+    ctx->window_id = SDL_GetWindowID(ctx->window);
+    SDL_StartTextInput(ctx->window);
+
+    if (ctx->cfg.enable_pointer) {
+        ctx->pointer_indev = lv_indev_create();
+        lv_indev_set_type(ctx->pointer_indev, LV_INDEV_TYPE_POINTER);
+        lv_indev_set_user_data(ctx->pointer_indev, ctx);
+        lv_indev_set_read_cb(ctx->pointer_indev, pointer_read_cb);
+        lv_indev_set_display(ctx->pointer_indev, ctx->lv_disp);
+    }
+
+    if (ctx->cfg.enable_keyboard) {
+        ctx->keyboard_indev = lv_indev_create();
+        lv_indev_set_type(ctx->keyboard_indev, LV_INDEV_TYPE_KEYPAD);
+        lv_indev_set_user_data(ctx->keyboard_indev, ctx);
+        lv_indev_set_read_cb(ctx->keyboard_indev, keyboard_read_cb);
+        lv_indev_set_display(ctx->keyboard_indev, ctx->lv_disp);
+        lv_indev_set_mode(ctx->keyboard_indev, LV_INDEV_MODE_EVENT);
+    }
 
     return 0;
 }
 
-/* =========================================================
- * LVGL 显示刷新
- * ========================================================= */
-void disp_flush(
-    lv_display_t *disp,
-    const lv_area_t *area,
-    uint8_t *px_map
-)
+static void handle_sdl_event(const SDL_Event *e)
 {
-    SDL_Rect rect = {
-        .x = area->x1,
-        .y = area->y1,
-        .w = area->x2 - area->x1 + 1,
-        .h = area->y2 - area->y1 + 1
-    };
+    sdl2lvgl_display_ctx_t *ctx = NULL;
 
-    int pitch = rect.w * BYTE_PER_PIXEL;
-
-    SDL_UpdateTexture(
-        g_texture,
-        &rect,
-        px_map,
-        pitch
-    );
-
-    lv_display_flush_ready(disp);
-}
-
-
-/* =========================================================
- * LVGL 显示设备初始化
- * ========================================================= */
-void lv_port_disp_init(void)
-{
-    lv_display_t *disp = lv_display_create(WIDTH, HEIGHT);
-    lv_display_set_color_format(disp, LV_COLOR_FORMAT_ARGB8888);
-    lv_display_set_flush_cb(disp, disp_flush);
-
-    static uint8_t buf1[WIDTH * BUF_HEIGHT * BYTE_PER_PIXEL];
-    static uint8_t buf2[WIDTH * BUF_HEIGHT * BYTE_PER_PIXEL];
-
-    lv_display_set_buffers(
-        disp,
-        buf1,
-        buf2,
-        sizeof(buf1),
-        LV_DISPLAY_RENDER_MODE_PARTIAL
-    );
-}
-
-/* =========================================================
- * LVGL 输入设备（鼠标）
- * ========================================================= */
-void mouse_read_cb(
-    lv_indev_t *indev,
-    lv_indev_data_t *data
-)
-{
-    data->point.x = mouse_x;
-    data->point.y = mouse_y;
-    data->state   = mouse_pressed
-                        ? LV_INDEV_STATE_PRESSED
-                        : LV_INDEV_STATE_RELEASED;
-}
-
-/* =========================================================
- * LVGL 输入设备（键盘）
- * ========================================================= */
-static bool keyboard_buf_empty(void)
-{
-    return keyboard_buf_head == keyboard_buf_tail;
-}
-
-static bool keyboard_buf_push(uint32_t key)
-{
-    uint8_t next = (keyboard_buf_tail + 1) % KEYBOARD_BUFFER_SIZE;
-    if (next == keyboard_buf_head) return false;  /* 缓冲区满 */
-    keyboard_buf[keyboard_buf_tail] = key;
-    keyboard_buf_tail = next;
-    return true;
-}
-
-static uint32_t keyboard_buf_pop(void)
-{
-    if (keyboard_buf_empty()) return 0;
-    uint32_t key = keyboard_buf[keyboard_buf_head];
-    keyboard_buf_head = (keyboard_buf_head + 1) % KEYBOARD_BUFFER_SIZE;
-    return key;
-}
-
-void keyboard_read_cb(
-    lv_indev_t *indev,
-    lv_indev_data_t *data
-)
-{
-    (void)indev;
-    /* LVGL 需要 PRESSED 后跟 RELEASED，用 dummy_read 发送释放 */
-    if (keyboard_dummy_read) {
-        keyboard_dummy_read = false;
-        data->state = LV_INDEV_STATE_RELEASED;
-    }
-    else if (!keyboard_buf_empty()) {
-        keyboard_dummy_read = true;
-        data->state = LV_INDEV_STATE_PRESSED;
-        data->key = keyboard_buf_pop();
-    }
-}
-
-void lv_port_input_init(void)
-{
-    /* 鼠标 */
-    lv_indev_t *indev = lv_indev_create();
-    lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);
-    lv_indev_set_read_cb(indev, mouse_read_cb);
-
-    /* 键盘 */
-    g_keyboard_indev = lv_indev_create();
-    lv_indev_set_type(g_keyboard_indev, LV_INDEV_TYPE_KEYPAD);
-    lv_indev_set_read_cb(g_keyboard_indev, keyboard_read_cb);
-    lv_indev_set_mode(g_keyboard_indev, LV_INDEV_MODE_EVENT);
-}
-
-/* =========================================================
- * SDL 事件处理
- * ========================================================= */
-static void keyboard_flush_to_lvgl(void)
-{
-    /* 将缓冲区的键依次传给 LVGL，每个键需要 PRESSED + RELEASED 两次 read */
-    while (!keyboard_buf_empty() && g_keyboard_indev) {
-        lv_indev_read(g_keyboard_indev);  /* PRESSED */
-        lv_indev_read(g_keyboard_indev);  /* RELEASED (dummy_read) */
-    }
-}
-
-void sdl_handle_event(SDL_Event *e)
-{
     switch (e->type) {
     case SDL_EVENT_QUIT:
-        running = false;
+        g_running = false;
+        break;
+
+    case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+        g_running = false;
         break;
 
     case SDL_EVENT_MOUSE_MOTION:
-        mouse_x = (int16_t)e->motion.x;
-        mouse_y = (int16_t)e->motion.y;
+        ctx = find_display_by_window(e->motion.windowID);
+        if (ctx != NULL) {
+            ctx->mouse_x = (int16_t)e->motion.x;
+            ctx->mouse_y = (int16_t)e->motion.y;
+        }
         break;
 
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
-        mouse_pressed = true;
+        ctx = find_display_by_window(e->button.windowID);
+        if (ctx != NULL) {
+            ctx->mouse_pressed = true;
+        }
         break;
 
     case SDL_EVENT_MOUSE_BUTTON_UP:
-        mouse_pressed = false;
+        ctx = find_display_by_window(e->button.windowID);
+        if (ctx != NULL) {
+            ctx->mouse_pressed = false;
+        }
         break;
 
     case SDL_EVENT_KEY_DOWN: {
-        if (e->key.windowID != SDL_GetWindowID(g_window)) break;
-
+        ctx = find_display_by_window(e->key.windowID);
+        if (ctx == NULL) {
+            break;
+        }
         uint32_t lv_key = keycode_to_lv_key(e->key.key);
-        if (lv_key) {
-            keyboard_buf_push(lv_key);
-            keyboard_flush_to_lvgl();
+        if (lv_key != 0U) {
+            (void)keyboard_buf_push(ctx, lv_key);
+            keyboard_flush_to_lvgl(ctx);
         }
         break;
     }
 
-    case SDL_EVENT_TEXT_INPUT: {
-        if (e->text.windowID != SDL_GetWindowID(g_window)) break;
-
-        keyboard_push_utf8(e->text.text);
-        keyboard_flush_to_lvgl();
+    case SDL_EVENT_TEXT_INPUT:
+        ctx = find_display_by_window(e->text.windowID);
+        if (ctx != NULL) {
+            keyboard_push_utf8(ctx, e->text.text);
+            keyboard_flush_to_lvgl(ctx);
+        }
         break;
-    }
 
     default:
         break;
     }
 }
 
-
-void sdl_handler_loop()
+int sdl2lvgl_init(const sdl2lvgl_display_cfg_t *cfgs, uint8_t display_count)
 {
-    
+    if (g_initialized || cfgs == NULL || display_count == 0U || display_count > SDL2LVGL_MAX_DISPLAYS) {
+        return -1;
+    }
+
+    if (SDL_Init(SDL_INIT_VIDEO) < 0) {
+        SDL_Log("SDL init failed: %s", SDL_GetError());
+        return -1;
+    }
+
+    for (uint8_t i = 0; i < display_count; i++) {
+        if (cfgs[i].width <= 0 || cfgs[i].height <= 0) {
+            SDL_Log("Invalid display size at index %u", i);
+            sdl2lvgl_shutdown();
+            return -1;
+        }
+
+        g_displays[i].cfg = cfgs[i];
+        if (create_one_display(&g_displays[i], i) != 0) {
+            sdl2lvgl_shutdown();
+            return -1;
+        }
+    }
+
+    g_display_count = display_count;
+    g_running = true;
+    g_initialized = true;
+    return 0;
+}
+
+void sdl2lvgl_stop(void)
+{
+    g_running = false;
+}
+
+void sdl2lvgl_loop(void)
+{
+    if (!g_initialized) {
+        return;
+    }
+
     uint32_t last_tick = SDL_GetTicks();
-    while (running) {
+    while (g_running) {
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
-            sdl_handle_event(&e);
+            handle_sdl_event(&e);
         }
-    
+
         uint32_t now = SDL_GetTicks();
         lv_tick_inc(now - last_tick);
         last_tick = now;
-    
+
         lv_timer_handler();
-    
-        SDL_RenderClear(g_renderer);
-        SDL_RenderTexture(g_renderer, g_texture, NULL, NULL);
-        SDL_RenderPresent(g_renderer);
-    
+
+        if (g_per_frame_cb != NULL) {
+            g_per_frame_cb();
+        }
+
+        for (uint8_t i = 0; i < g_display_count; i++) {
+            sdl2lvgl_display_ctx_t *ctx = &g_displays[i];
+            if (ctx->renderer == NULL || ctx->texture == NULL) {
+                continue;
+            }
+            SDL_RenderClear(ctx->renderer);
+            SDL_RenderTexture(ctx->renderer, ctx->texture, NULL, NULL);
+            SDL_RenderPresent(ctx->renderer);
+        }
+
         SDL_Delay(1);
     }
+}
 
-    SDL_DestroyTexture(g_texture);
-    SDL_DestroyRenderer(g_renderer);
-    SDL_DestroyWindow(g_window);
-    SDL_Quit();
+void sdl2lvgl_shutdown(void)
+{
+    for (uint8_t i = 0; i < SDL2LVGL_MAX_DISPLAYS; i++) {
+        if (g_displays[i].texture != NULL) {
+            SDL_DestroyTexture(g_displays[i].texture);
+            g_displays[i].texture = NULL;
+        }
+        if (g_displays[i].renderer != NULL) {
+            SDL_DestroyRenderer(g_displays[i].renderer);
+            g_displays[i].renderer = NULL;
+        }
+        if (g_displays[i].window != NULL) {
+            SDL_DestroyWindow(g_displays[i].window);
+            g_displays[i].window = NULL;
+        }
+        if (g_displays[i].buf1 != NULL) {
+            SDL_free(g_displays[i].buf1);
+            g_displays[i].buf1 = NULL;
+        }
+        if (g_displays[i].buf2 != NULL) {
+            SDL_free(g_displays[i].buf2);
+            g_displays[i].buf2 = NULL;
+        }
+        g_displays[i].lv_disp = NULL;
+        g_displays[i].pointer_indev = NULL;
+        g_displays[i].keyboard_indev = NULL;
+        g_displays[i].window_id = 0;
+        g_displays[i].buf_size = 0;
+        g_displays[i].keyboard_head = 0;
+        g_displays[i].keyboard_tail = 0;
+        g_displays[i].keyboard_dummy_read = false;
+    }
+
+    g_display_count = 0;
+    g_running = false;
+    if (g_initialized) {
+        SDL_Quit();
+    }
+    g_initialized = false;
+}
+
+lv_display_t *sdl2lvgl_get_display(uint8_t index)
+{
+    if (!g_initialized || index >= g_display_count) {
+        return NULL;
+    }
+    return g_displays[index].lv_disp;
+}
+
+uint8_t sdl2lvgl_get_display_count(void)
+{
+    return g_display_count;
+}
+
+/* ---------- 兼容旧接口（单屏） ---------- */
+int sdl_init(void)
+{
+    static const sdl2lvgl_display_cfg_t default_cfg = {
+        .window_name = "MQ80_UI_Demo LVGL9.2",
+        .width = 320,
+        .height = 240,
+        .window_x = SDL2LVGL_WINDOW_POS_AUTO,
+        .window_y = SDL2LVGL_WINDOW_POS_AUTO,
+        .buf_height = SDL2LVGL_DEFAULT_BUF_HEIGHT,
+        .enable_pointer = true,
+        .enable_keyboard = true
+    };
+    return sdl2lvgl_init(&default_cfg, 1);
+}
+
+void lv_port_disp_init(void)
+{
+    /* 已在 sdl_init/sdl2lvgl_init 中完成 */
+}
+
+void lv_port_input_init(void)
+{
+    /* 已在 sdl_init/sdl2lvgl_init 中完成 */
+}
+
+void sdl_handler_loop(void)
+{
+    sdl2lvgl_loop();
+    sdl2lvgl_shutdown();
 }

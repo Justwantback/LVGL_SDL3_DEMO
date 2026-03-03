@@ -3,6 +3,7 @@
 #include "lvgl/lvgl.h"
 #include "sdl2lvgl/sdl2lvgl.h"
 #include "ui/ui_launcher.h"
+#include "logic/logic.h"
 
 
 
@@ -16,12 +17,38 @@
  * ========================================================= */
 int main(int argc, char *argv[])
 {
-    if (sdl_init() != 0) return -1;
-
+    int ret = 0;
     lv_init();
-    lv_port_disp_init();
-    lv_port_input_init();
-    ui_launcher_start();
-    sdl_handler_loop();
+
+    const sdl2lvgl_display_cfg_t displays[2] = {
+        {
+            .window_name = "MQ80_UI_Demo Main",
+            .width = 320,
+            .height = 240,
+            .window_x = 700,
+            .window_y = 420,
+            .buf_height = SDL2LVGL_DEFAULT_BUF_HEIGHT,
+            .enable_pointer = true,
+            .enable_keyboard = true
+        },
+        {
+            .window_name = "MQ80_UI_Demo Sub",
+            .width =  160,
+            .height = 128,
+            .window_x = 1060,
+            .window_y = 420,
+            .buf_height = SDL2LVGL_DEFAULT_BUF_HEIGHT,
+            .enable_pointer = true,
+            .enable_keyboard = true
+        }
+    };
+    if (sdl2lvgl_init(displays, 2) != 0) return -1;
+
+    ret = ui_launcher_start();
+    printf("ui_launcher_start ret: %d\n", ret);
+    logic_start();
+    sdl2lvgl_loop();
+    logic_stop();
+    sdl2lvgl_shutdown();
     return 0;
 }

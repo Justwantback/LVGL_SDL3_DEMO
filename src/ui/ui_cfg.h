@@ -2,62 +2,65 @@
 #define __UI_CFG_H__
 
 // UI Ret Definitions
-#define UI_RET_OK                   0
-#define UI_RET_BASE                 10000
-#define UI_RET_ERR_INVALID_PARAM    (UI_RET_BASE - UI_RET_BASE)
-#define UI_RET_ERR_MALLOC_FAILED    (UI_RET_BASE - UI_RET_BASE)
+#define UI_RET_OK                           0
+#define UI_RET_BASE                         (-10000)
+#define UI_RET_ERR_INVALID_PARAM            (UI_RET_BASE - 1)
+#define UI_RET_ERR_MALLOC_FAILED            (UI_RET_BASE - 2)
+#define UI_RET_ERR_CREATE_DISPLAY_FAILED    (UI_RET_BASE - 3)
+#define UI_RET_ERR_CREATE_SCREEN_FAILED     (UI_RET_BASE - 4)
+#define UI_RET_ERR_CREATE_LAUNCHER_FAILED   (UI_RET_BASE - 5)
+#define UI_RET_ERR_SWITCH_PAGE_FAILED       (UI_RET_BASE - 6)
+#define UI_RET_ERR_INIT_PAGES_FAILED        (UI_RET_BASE - 7)
 
 // UI Resource Path
 #ifdef _WIN32
-#define UI_RES_PATH         "res/"
+#define UI_RES_PATH         "../res/"
+#define UI_RES_IMG_STATUSBAR_PATH   "statusbar/"
+#define UI_RES_IMG_TRANSACTION_PATH "transaction/"
 #else
 #define UI_RES_PATH         ""
+#define UI_RES_IMG_STATUSBAR_PATH   ""
+#define UI_RES_IMG_TRANSACTION_PATH ""
 #endif
 
 // Wifi Icons
-#define UI_RES_IMG_WIFI_0   "wifi_0.bmp"
-#define UI_RES_IMG_WIFI_1   "wifi_1.bmp"
-#define UI_RES_IMG_WIFI_2   "wifi_2.bmp"
-#define UI_RES_IMG_WIFI_3   "wifi_3.bmp"
-#define UI_RES_IMG_WIFI_4   "wifi_4.bmp"
+#define UI_RES_IMG_WIFI_0   UI_RES_IMG_STATUSBAR_PATH "wifi_0.bmp"
+#define UI_RES_IMG_WIFI_1   UI_RES_IMG_STATUSBAR_PATH "wifi_1.bmp"
+#define UI_RES_IMG_WIFI_2   UI_RES_IMG_STATUSBAR_PATH "wifi_2.bmp"
+#define UI_RES_IMG_WIFI_3   UI_RES_IMG_STATUSBAR_PATH "wifi_3.bmp"
+#define UI_RES_IMG_WIFI_4   UI_RES_IMG_STATUSBAR_PATH "wifi_4.bmp"
 
 // LTE Icons
-#define UI_RES_IMG_LTE_0   "lte_0.bmp"
-#define UI_RES_IMG_LTE_1   "lte_1.bmp"
-#define UI_RES_IMG_LTE_2   "lte_2.bmp"
-#define UI_RES_IMG_LTE_3   "lte_3.bmp"
-#define UI_RES_IMG_LTE_4   "lte_4.bmp"
-#define UI_RES_IMG_LTE_5   "lte_5.bmp"
-
-#define UI_RES_IMG_LTE_ERR_0 "lte_err_0.bmp"
-#define UI_RES_IMG_LTE_ERR_1 "lte_err_1.bmp"
-#define UI_RES_IMG_LTE_ERR_2 "lte_err_2.bmp"
-#define UI_RES_IMG_LTE_ERR_3 "lte_err_3.bmp"
-#define UI_RES_IMG_LTE_ERR_4 "lte_err_4.bmp"
-#define UI_RES_IMG_LTE_ERR_5 "lte_err_5.bmp"
+#define UI_RES_IMG_LTE_0   UI_RES_IMG_STATUSBAR_PATH "lte_0.bmp"
+#define UI_RES_IMG_LTE_1   UI_RES_IMG_STATUSBAR_PATH "lte_1.bmp"
+#define UI_RES_IMG_LTE_2   UI_RES_IMG_STATUSBAR_PATH "lte_2.bmp"
+#define UI_RES_IMG_LTE_3   UI_RES_IMG_STATUSBAR_PATH "lte_3.bmp"
+#define UI_RES_IMG_LTE_4   UI_RES_IMG_STATUSBAR_PATH "lte_4.bmp"
+#define UI_RES_IMG_LTE_5   UI_RES_IMG_STATUSBAR_PATH "lte_5.bmp"
 
 // Battery Icons
-#define UI_RES_IMG_BAT_0   "bat_0.bmp"
-#define UI_RES_IMG_BAT_1   "bat_1.bmp"
-#define UI_RES_IMG_BAT_2   "bat_2.bmp"
-#define UI_RES_IMG_BAT_3   "bat_3.bmp"
-#define UI_RES_IMG_BAT_4   "bat_4.bmp"
+#define UI_RES_IMG_BAT_0   UI_RES_IMG_STATUSBAR_PATH "bat_0.bmp"
+#define UI_RES_IMG_BAT_1   UI_RES_IMG_STATUSBAR_PATH "bat_1.bmp"
+#define UI_RES_IMG_BAT_2   UI_RES_IMG_STATUSBAR_PATH "bat_2.bmp"
+#define UI_RES_IMG_BAT_3   UI_RES_IMG_STATUSBAR_PATH "bat_3.bmp"
+#define UI_RES_IMG_BAT_4   UI_RES_IMG_STATUSBAR_PATH "bat_4.bmp"
 
 // Battery Charging Icon
-#define UI_RES_IMG_BAT_CHARGING_0 "bat_cg_0.bmp"
-#define UI_RES_IMG_BAT_CHARGING_1 "bat_cg_1.bmp"
-#define UI_RES_IMG_BAT_CHARGING_2 "bat_cg_2.bmp"
-#define UI_RES_IMG_BAT_CHARGING_3 "bat_cg_3.bmp"
-#define UI_RES_IMG_BAT_CHARGING_4 "bat_cg_4.bmp"
+#define UI_RES_IMG_BAT_CHARGING_0 UI_RES_IMG_STATUSBAR_PATH "bat_cg_0.bmp"
+#define UI_RES_IMG_BAT_CHARGING_1 UI_RES_IMG_STATUSBAR_PATH "bat_cg_1.bmp"
+#define UI_RES_IMG_BAT_CHARGING_2 UI_RES_IMG_STATUSBAR_PATH "bat_cg_2.bmp"
+#define UI_RES_IMG_BAT_CHARGING_3 UI_RES_IMG_STATUSBAR_PATH "bat_cg_3.bmp"
+#define UI_RES_IMG_BAT_CHARGING_4 UI_RES_IMG_STATUSBAR_PATH "bat_cg_4.bmp"
+#define UI_RES_IMG_BAT_NULL       UI_RES_IMG_STATUSBAR_PATH "bat_null.bmp"
 
 // Bluetooth Icons
-#define UI_RES_IMG_BT_ON   "bt_on.bmp"
-#define UI_RES_IMG_BT_OFF  "bt_off.bmp"
+#define UI_RES_IMG_BT_ON   UI_RES_IMG_STATUSBAR_PATH "bt_on.bmp"
+#define UI_RES_IMG_BT_OFF  UI_RES_IMG_STATUSBAR_PATH "bt_off.bmp"
 
 // Card Icons
-#define UI_RES_IMG_CARD_INSERT "card_insert.bmp"
+#define UI_RES_IMG_CARD_INSERT  UI_RES_IMG_TRANSACTION_PATH "card_insert.bmp"
 
-
-
+// Page Images
+#define UI_RES_IMG_DESKTOP_BG_PATH UI_RES_PATH "desktop_bg.bmp"
 
 #endif

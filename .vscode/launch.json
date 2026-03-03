@@ -2,10 +2,23 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Debug LVGLSDLDEMO (Ninja + MinGW)",
+            "name": "Run with Log Terminal",
             "type": "cppdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/build/LVGLSDLDEMO.exe",
+            "program": "powershell.exe",
+            "args": [
+                "-Command",
+                "Start-Process powershell -ArgumentList '-NoExit','-Command','cd ''${workspaceFolder}/build''; Write-Host ''=== LVGL SDL3 Demo 日志输出 ==='' -ForegroundColor Cyan; .\\LVGL_SDL3_DEMO.exe'"
+            ],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "build"
+        },
+        {
+            "name": "Debug LVGL_SDL3_DEMO (Ninja + MinGW)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/LVGL_SDL3_DEMO.exe",
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}/build",
