@@ -93,6 +93,7 @@ void smev_stop(void);
 /* 状态机 */
 void smev_sm_init(smev_sm_t *sm, smev_priority_t priority);
 void smev_sm_start(smev_sm_t *sm, smev_state_fn state_init);
+void smev_sm_stop(smev_sm_t *sm);
 void smev_sm_set_parent(smev_sm_t *sm, smev_state_fn parent);
 
 /* 状态转换宏 */

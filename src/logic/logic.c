@@ -56,14 +56,14 @@ static void logic_update_time(logic_sm_t *logic)
 }
 
 /* ==================== 业务线程 ==================== */
-static void *logic_thread_proc(void *param)
+static void *logic_state_machine_thread_proc(void *param)
 {
     logic_sm_t *logic = (logic_sm_t *)param;
     ui_desktop_page_param_t desktop_param = {0};
+    bool first_dispatch = true;
     while (logic->running) {
-        logic_sleep_1s();  /* 1s 定时 */
+        logic_sleep_1s();
         if (!logic->running) break;
-        /* 向 UI 发送 EVT_UI_DISP_DESKTOP，验证 SMEV 跨线程通信 */
         smev_actor_t *ui_actor = ui_launcher_get_actor();
         if (ui_actor != NULL) {
             logic->tick_count++;
@@ -72,7 +72,13 @@ static void *logic_thread_proc(void *param)
             desktop_param.logic_tick = logic->tick_count;
             desktop_param.counter = logic->counter;
             memcpy(desktop_param.time_text, logic->time_text, sizeof(desktop_param.time_text));
-            smev_pub_to(ui_actor, EVT_UI_DISP_DESKTOP, &desktop_param, sizeof(desktop_param));
+            if (first_dispatch) {
+                smev_pub_to(ui_actor, EVT_UI_DISP_DESKTOP, &desktop_param, sizeof(desktop_param));
+                smev_pub_to(ui_actor, EVT_UI_DISP_AD_ROTATION, NULL, 0);
+                first_dispatch = false;
+            } else {
+                smev_pub_to(ui_actor, EVT_UI_UPDATE_DESKTOP, &desktop_param, sizeof(desktop_param));
+            }
         }
     }
     return NULL;
@@ -85,9 +91,10 @@ static smev_ret_t state_logic_init(smev_sm_t *me, const smev_event_t *e)
 
     switch (e->topic) {
     case SMEV_EVT_ENTER:
+        //SMEV_SUB(&logic->super, EVT_TRANS_PAGE);
         logic->running = 1;
         logic->tick_count = 0;
-        logic->thread_started = (pthread_create(&logic->thread, NULL, logic_thread_proc, logic) == 0) ? 1 : 0;
+        logic->thread_started = (pthread_create(&logic->thread, NULL, logic_state_machine_thread_proc, logic) == 0) ? 1 : 0;
         return SMEV_TRAN(state_logic_running);
 
     default:
@@ -129,4 +136,9 @@ void logic_stop(void)
     }
     free(s_logic);
     s_logic = NULL;
+}
+
+smev_actor_t *logic_get_actor(void)
+{
+    return s_logic != NULL ? &s_logic->super : NULL;
 }

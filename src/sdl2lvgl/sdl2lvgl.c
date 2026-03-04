@@ -241,7 +241,7 @@ static int create_one_display(sdl2lvgl_display_ctx_t *ctx, uint8_t index)
         title,
         ctx->cfg.width,
         ctx->cfg.height,
-        SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE
+        SDL_WINDOW_HIGH_PIXEL_DENSITY
     );
     if (ctx->window == NULL) {
         SDL_Log("SDL_CreateWindow failed: %s", SDL_GetError());
@@ -250,7 +250,10 @@ static int create_one_display(sdl2lvgl_display_ctx_t *ctx, uint8_t index)
 
     SDL_SetWindowPosition(ctx->window, window_x, window_y);
     SDL_SetWindowBordered(ctx->window, true);
-    SDL_SetWindowResizable(ctx->window, true);
+    SDL_SetWindowResizable(ctx->window, false);
+    if (ctx->cfg.always_on_top) {
+        SDL_SetWindowAlwaysOnTop(ctx->window, true);
+    }
 
     ctx->renderer = SDL_CreateRenderer(ctx->window, NULL);
     if (ctx->renderer == NULL) {

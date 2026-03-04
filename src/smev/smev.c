@@ -414,15 +414,38 @@ void smev_sm_start(smev_sm_t *sm, smev_state_fn state_init)
     /* 启动时先进入初始状态；若初始状态在 ENTER 中发生 TRAN，
        需要补发目标状态的 ENTER，确保 UI/资源正确创建。 */
     (void)sm->state(sm, &s_evt_table[SMEV_EVT_ENTER]);
+    if (!sm->super.enabled) return;
 
     /* 支持启动阶段连续初始迁移（如 init -> running）。 */
     uint8_t guard = 0;
-    while (sm->state != state_init && guard < SMEV_HSM_NEST_DEPTH) {
+    while (sm->state != state_init && guard < SMEV_HSM_NEST_DEPTH && sm->super.enabled) {
         smev_state_fn next = sm->state;
         (void)next(sm, &s_evt_table[SMEV_EVT_ENTER]);
         state_init = next;
         guard++;
     }
+}
+
+void smev_sm_stop(smev_sm_t *sm)
+{
+    if (sm == SMEV_NULL) return;
+
+    if (sm->state != smev_state_top) {
+        smev_state_fn t = sm->state;
+        smev_state_fn s = smev_state_top;
+
+        smev_port_critical_enter();
+        while (t != s) {
+            if (HSM_TRIG(sm, t, SMEV_EVT_EXIT) == SMEV_RET_HANDLED) {
+                (void)HSM_TRIG(sm, t, SMEV_EVT_NULL);
+            }
+            t = sm->state;
+        }
+        sm->state = smev_state_top;
+        smev_port_critical_exit();
+    }
+
+    sm->super.enabled = false;
 }
 
 void smev_sm_set_parent(smev_sm_t *sm, smev_state_fn parent)

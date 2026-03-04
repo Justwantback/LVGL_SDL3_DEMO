@@ -24,10 +24,19 @@ typedef struct ui_disp_param {
 
 enum {
     EVT_UI_DISP_START = SMEV_EVT_USER,
-    EVT_UI_DISP_DESKTOP,          // 显示桌面
-    EVT_UI_UPDATE_DESKTOP,        // 更新桌面
-    EVT_UI_DISP_ADV,              // 显示广告页面
-    EVT_UI_UPDATE_ADV,            // 更新广告页面
+    EVT_UI_DISP_DESKTOP,              // 显示桌面
+    EVT_UI_UPDATE_DESKTOP,            // 更新桌面
+    EVT_UI_DISP_AD_ROTATION,          // 显示广告页面
+    EVT_UI_DISP_FUNC_MENU,            // 显示功能菜单（主屏）
+    EVT_UI_UPDATE_FUNC_MENU,          // 更新功能菜单
+    EVT_UI_DISP_GOODS_ADD,            // 显示商品添加（主屏）
+    EVT_UI_UPDATE_GOODS_ADD,          // 更新商品添加
+    EVT_UI_DISP_PROMPT,               // 显示提示（主屏）
+    EVT_UI_UPDATE_PROMPT,             // 更新提示
+    EVT_UI_DISP_PIN_ENTRY,            // 显示 PIN 输入（主屏）
+    EVT_UI_UPDATE_PIN_ENTRY,          // 更新 PIN 输入
+    EVT_UI_DISP_TRANS_METHOD_SELECT,   // 显示交易方式选择（主屏）
+    EVT_UI_UPDATE_TRANS_METHOD_SELECT, // 更新交易方式选择
     EVT_UI_MAX
 };
 

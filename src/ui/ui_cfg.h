@@ -11,16 +11,21 @@
 #define UI_RET_ERR_CREATE_LAUNCHER_FAILED   (UI_RET_BASE - 5)
 #define UI_RET_ERR_SWITCH_PAGE_FAILED       (UI_RET_BASE - 6)
 #define UI_RET_ERR_INIT_PAGES_FAILED        (UI_RET_BASE - 7)
+#define UI_RET_ERR_INIT_TIMERS_FAILED       (UI_RET_BASE - 8)
 
 // UI Resource Path
 #ifdef _WIN32
-#define UI_RES_PATH         "../res/"
+#define UI_RES_PATH                 "../res/"
 #define UI_RES_IMG_STATUSBAR_PATH   "statusbar/"
 #define UI_RES_IMG_TRANSACTION_PATH "transaction/"
+#define UI_RES_IMG_BG_PATH          "background/"
+#define UI_RES_IMG_ADV_PATH         "adv/"
 #else
-#define UI_RES_PATH         ""
+#define UI_RES_PATH                 ""
 #define UI_RES_IMG_STATUSBAR_PATH   ""
 #define UI_RES_IMG_TRANSACTION_PATH ""
+#define UI_RES_IMG_BG_PATH          ""
+#define UI_RES_IMG_ADV_PATH         ""
 #endif
 
 // Wifi Icons
@@ -54,13 +59,27 @@
 #define UI_RES_IMG_BAT_NULL       UI_RES_IMG_STATUSBAR_PATH "bat_null.bmp"
 
 // Bluetooth Icons
-#define UI_RES_IMG_BT_ON   UI_RES_IMG_STATUSBAR_PATH "bt_on.bmp"
-#define UI_RES_IMG_BT_OFF  UI_RES_IMG_STATUSBAR_PATH "bt_off.bmp"
+#define UI_RES_IMG_BT_ON   UI_RES_IMG_STATUSBAR_PATH "bt_1.bmp"
+#define UI_RES_IMG_BT_OFF  UI_RES_IMG_STATUSBAR_PATH "bt_0.bmp"
 
 // Card Icons
-#define UI_RES_IMG_CARD_INSERT  UI_RES_IMG_TRANSACTION_PATH "card_insert.bmp"
+#define UI_RES_IMG_CARD_INSERT  UI_RES_IMG_STATUSBAR_PATH "card_insert.bmp"
 
-// Page Images
-#define UI_RES_IMG_DESKTOP_BG_PATH UI_RES_PATH "desktop_bg.bmp"
+// Background Images
+#define UI_RES_IMG_DESKTOP_BG_PATH UI_RES_IMG_BG_PATH "bg_desktop.bmp"
+
+
+// AD Rotation Images
+#define UI_RES_IMG_ADV_0 UI_RES_PATH UI_RES_IMG_ADV_PATH "adv_maxstore.bmp"
+#define UI_RES_IMG_ADV_1 UI_RES_PATH UI_RES_IMG_ADV_PATH "adv_nebula.bmp"
+#define UI_RES_IMG_ADV_2 UI_RES_PATH UI_RES_IMG_ADV_PATH "adv_pos.bmp"
+#define UI_RES_IMG_ADV_3 UI_RES_PATH UI_RES_IMG_ADV_PATH "adv_slogan.bmp"
+
+
+#define GLOBAL_BG_COLOR  0xE9F5FE
+#define GLOBAL_BG_OPA    255
+
+
+
 
 #endif

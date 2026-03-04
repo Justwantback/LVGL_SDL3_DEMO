@@ -9,7 +9,7 @@
 #define UI_PRESET_STATUSBAR_BG_COLOR               0x000000
 #define UI_PRESET_STATUSBAR_BG_OPA                 255
 #define UI_PRESET_STATUSBAR_ICON_GAP               10
-#define UI_PRESET_STATUSBAR_PADDING_X              15
+#define UI_PRESET_STATUSBAR_PADDING_X              5
 
 // user defined variables
 typedef struct {
@@ -30,8 +30,6 @@ typedef struct{
 
 typedef struct{
     ui_component_t component;
-    lv_obj_t *left_box;
-    lv_obj_t *right_box;
     lv_obj_t *time_label;
     lv_obj_t *wifi_icon;
     lv_obj_t *lte_icon;

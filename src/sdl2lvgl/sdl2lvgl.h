@@ -20,6 +20,7 @@ typedef struct sdl2lvgl_display_cfg {
     uint16_t buf_height;
     bool enable_pointer;
     bool enable_keyboard;
+    bool always_on_top;  /**< 窗口始终置顶，不被其它窗口遮挡 */
 } sdl2lvgl_display_cfg_t;
 
 typedef void (*sdl2lvgl_per_frame_cb_t)(void);

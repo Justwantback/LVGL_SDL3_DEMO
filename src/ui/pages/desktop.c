@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "page.h"
+#include "lvgl.h"
+#include "ui_events.h"
 
 struct ui_desktop_page {
     ui_page_t      page;
@@ -19,6 +21,7 @@ static int ui_desktop_page_update_impl(ui_page_t *base, const void *update_data)
 static int ui_desktop_page_on_disp_event_impl(ui_page_t *base, const ui_desktop_page_param_t *param);
 static int ui_desktop_page_deinit_impl(ui_page_t *base);
 static int ui_desktop_page_destroy_impl(ui_page_t *base);
+static void desktop_page_event_cb(lv_event_t *e);
 
 static const ui_page_ops_t s_desktop_page_ops = {
     .init = ui_desktop_page_init_impl,
@@ -63,14 +66,17 @@ static int ui_desktop_page_init_impl(ui_page_t *base, const void *data)
 
     lv_obj_t *cont = ui_page_get_container(&desktop_page->page);
     lv_obj_set_size(cont, lv_pct(100), lv_pct(100));
+    lv_obj_set_style_bg_color(cont, lv_color_hex(GLOBAL_BG_COLOR), 0);
+    lv_obj_set_style_bg_opa(cont, (lv_opa_t)GLOBAL_BG_OPA, 0);
+    lv_obj_set_style_bg_image_src(cont, UI_RES_PATH UI_RES_IMG_DESKTOP_BG_PATH, 0);
     lv_obj_set_style_pad_all(cont, 0, 0);
     lv_obj_set_style_border_width(cont, 0, 0);
     lv_obj_remove_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
 
     ui_statusbar_data_t statusbar_data = {
         .height = UI_PRESET_STATUSBAR_HEIGHT,
-        .bg_color = UI_PRESET_STATUSBAR_BG_COLOR,
-        .bg_opa = LV_OPA_TRANSP,
+        .bg_color = 0xFFFFFF,
+        .bg_opa = 255,
         .text_color = 0xFFFFFF,
         .left_space = UI_PRESET_STATUSBAR_PADDING_X,
         .right_space = UI_PRESET_STATUSBAR_PADDING_X,
@@ -90,21 +96,14 @@ static int ui_desktop_page_init_impl(ui_page_t *base, const void *data)
     lv_label_set_text_fmt(desktop_page->label_time, "%s", "--:--:--");
     lv_obj_align(desktop_page->label_time, LV_ALIGN_TOP_LEFT, 10, 30);
 
-    desktop_page->label_count = lv_label_create(cont);
-    lv_label_set_text_fmt(desktop_page->label_count, "%d", 0);
-    lv_obj_align(desktop_page->label_count, LV_ALIGN_CENTER, 0, -20);
-    lv_obj_set_style_text_font(desktop_page->label_count, &lv_font_montserrat_48, 0);
-
     desktop_page->label_logic_tick = lv_label_create(cont);
-    lv_label_set_text_fmt(desktop_page->label_logic_tick, "Logic: %d", 0);
+    lv_label_set_text_fmt(desktop_page->label_logic_tick, "Tick: %d", 0);
     lv_obj_align(desktop_page->label_logic_tick, LV_ALIGN_TOP_RIGHT, -10, 30);
 
-    desktop_page->btn_add = lv_button_create(cont);
-    lv_obj_set_size(desktop_page->btn_add, 120, 50);
-    lv_obj_align(desktop_page->btn_add, LV_ALIGN_CENTER, 0, 60);
-    lv_obj_t *btn_label = lv_label_create(desktop_page->btn_add);
-    lv_label_set_text(btn_label, "+1");
-    lv_obj_center(btn_label);
+    lv_obj_add_event_cb(cont, desktop_page_event_cb, UI_EVENT_BATTERY_LEVEL_UPDATE, NULL);
+    lv_obj_add_event_cb(cont, desktop_page_event_cb, UI_EVENT_LTE_LEVEL_UPDATE, NULL);
+    lv_obj_add_event_cb(cont, desktop_page_event_cb, UI_EVENT_WIFI_LEVEL_UPDATE, NULL);
+    lv_obj_add_event_cb(cont, desktop_page_event_cb, UI_EVENT_BATTERY_CHARGING_UPDATE, NULL);
 
     return UI_RET_OK;
 }
@@ -125,15 +124,19 @@ static int ui_desktop_page_update_impl(ui_page_t *base, const void *update_data)
     if (desktop_page->label_time != NULL) {
         lv_label_set_text_fmt(desktop_page->label_time, "%s", param->time_text);
     }
-    if (desktop_page->label_count != NULL) {
-        char buf[16];
-        lv_snprintf(buf, sizeof(buf), "%d", param->counter);
-        lv_label_set_text(desktop_page->label_count, (const char *)buf);
-    }
     if (desktop_page->label_logic_tick != NULL) {
-        lv_label_set_text_fmt(desktop_page->label_logic_tick, "Logic: %d", param->logic_tick);
+        lv_label_set_text_fmt(desktop_page->label_logic_tick, "Tick: %d", param->logic_tick);
     }
     return UI_RET_OK;
+}
+
+static void desktop_page_event_cb(lv_event_t *e) {
+    lv_obj_t *parent = lv_event_get_target(e);
+    uint32_t cnt = lv_obj_get_child_count(parent);
+    for (uint32_t i = 0; i < cnt; i++) {
+        lv_obj_t *child = lv_obj_get_child(parent, i);
+        lv_obj_send_event(child, lv_event_get_code(e), lv_event_get_param(e));
+    }
 }
 
 // Clear all sub-components

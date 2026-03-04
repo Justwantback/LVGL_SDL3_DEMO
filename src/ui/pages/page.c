@@ -22,6 +22,8 @@ ui_page_t *ui_page_create(lv_obj_t *parent, size_t page_size)
         free(page);
         return NULL;
     }
+    // default invisible
+    lv_obj_add_flag(page->container, LV_OBJ_FLAG_HIDDEN);
 
     return page;
 }
@@ -41,6 +43,8 @@ int ui_page_init(ui_page_t *page, const void *init_data)
     if (page == NULL || page->ops == NULL || page->ops->init == NULL) {
         return UI_RET_ERR_INVALID_PARAM;
     }
+    // after init , set visible
+    lv_obj_clear_flag(page->container, LV_OBJ_FLAG_HIDDEN);
     return page->ops->init(page, init_data);
 }
 
@@ -57,6 +61,8 @@ int ui_page_deinit(ui_page_t *page)
     if (page == NULL || page->ops == NULL || page->ops->deinit == NULL) {
         return UI_RET_ERR_INVALID_PARAM;
     }
+    // before deinit , set invisible
+    lv_obj_add_flag(page->container, LV_OBJ_FLAG_HIDDEN);
     return page->ops->deinit(page);
 }
 

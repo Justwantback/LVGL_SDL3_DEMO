@@ -18,4 +18,4 @@ Start-Sleep -Milliseconds 200
 Write-Host "New PowerShell window running app..."
 Write-Host "WorkDir: $buildDirAbs"
 Write-Host "ExePath: $exePath"
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$buildDirAbs'; Write-Host '------ LOG ------' -ForegroundColor Cyan; .\LVGL_SDL3_DEMO.exe"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$buildDirAbs'; Write-Host '------ LOG ------' -ForegroundColor Cyan; .\LVGL_SDL3_DEMO.exe" -WindowStyle Minimized

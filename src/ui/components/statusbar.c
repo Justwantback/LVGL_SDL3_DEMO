@@ -4,7 +4,7 @@
 #include "../ui_params.h"
 #include "../ui_events.h"
 #include "lvgl/lvgl.h"
-#include "ui_cfg.h"
+#include "../ui_cfg.h"
 
 
 // resource definitions
@@ -58,16 +58,6 @@ static int clamp_level_range(int level, int min_level, int max_level)
     return level;
 }
 
-
-// event handlers
-// static void on_time_update(lv_event_t * e)
-// {
-//     lv_obj_t * obj = lv_event_get_target(e);
-//     ui_event_param_time_t *p = (ui_event_param_time_t *)lv_event_get_param(e);
-//     if (p && obj) {
-//         lv_label_set_text_fmt(obj, "%02d:%02d", p->hour, p->minute);
-//     }
-// }
 
 static void on_wifi_level_update(lv_event_t * e)
 {
@@ -185,6 +175,24 @@ static void on_battery_charging_update(lv_event_t * e)
 }
 
 
+/* --- 容器收到事件时转发给对应 icon（desktop 父→子转发只到 statusbar 容器） --- */
+static void statusbar_cont_forward_event(lv_event_t *e)
+{
+    ui_statusbar_t *statusbar = (ui_statusbar_t *)lv_event_get_user_data(e);
+    if (!statusbar || !statusbar->wifi_icon || !statusbar->lte_icon || !statusbar->battery_icon) return;
+
+    uint32_t code = lv_event_get_code(e);
+    void *param = lv_event_get_param(e);
+
+    if (code == UI_EVENT_WIFI_LEVEL_UPDATE) {
+        lv_obj_send_event(statusbar->wifi_icon, code, param);
+    } else if (code == UI_EVENT_LTE_LEVEL_UPDATE) {
+        lv_obj_send_event(statusbar->lte_icon, code, param);
+    } else if (code == UI_EVENT_BATTERY_LEVEL_UPDATE || code == UI_EVENT_BATTERY_CHARGING_UPDATE) {
+        lv_obj_send_event(statusbar->battery_icon, code, param);
+    }
+}
+
 /* --- 清理用户数据 --- */
 static void on_statusbar_obj_delete(lv_event_t * e)
 {
@@ -210,13 +218,10 @@ ui_statusbar_t *ui_statusbar_create(lv_obj_t *parent)
     lv_obj_add_event_cb(ui_component_get_container(statusbar), on_statusbar_obj_delete, LV_EVENT_DELETE, statusbar);
 
     lv_obj_t *cont = ui_component_get_container(statusbar);
-    
-    statusbar->left_box = lv_obj_create(cont);
-    statusbar->right_box = lv_obj_create(cont);
-    //statusbar->time_label = lv_label_create(statusbar->left_box);
-    statusbar->wifi_icon = lv_image_create(statusbar->right_box);
-    statusbar->lte_icon = lv_image_create(statusbar->right_box);
-    statusbar->battery_icon = lv_image_create(statusbar->right_box);
+
+    statusbar->wifi_icon = lv_image_create(cont);
+    statusbar->lte_icon = lv_image_create(cont);
+    statusbar->battery_icon = lv_image_create(cont);
 
     return statusbar;
 }
@@ -266,28 +271,25 @@ int ui_statusbar_init(ui_statusbar_t *statusbar, ui_statusbar_data_t *data, ui_s
     lv_obj_t *cont = ui_component_get_container(statusbar);
     lv_obj_set_size(cont, lv_pct(100), statusbar->data.height);
     lv_obj_set_style_bg_color(cont, lv_color_hex(statusbar->data.bg_color), 0);
-    lv_obj_set_style_bg_opa(cont, statusbar->data.bg_opa, 0);
+    lv_obj_set_style_bg_opa(cont, (lv_opa_t)statusbar->data.bg_opa, 0);
     lv_obj_set_style_pad_left(cont, statusbar->data.left_space, 0);
     lv_obj_set_style_pad_right(cont, statusbar->data.right_space, 0);
-    lv_obj_set_layout(cont, LV_LAYOUT_FLEX);
-    lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(cont, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_border_width(cont, 0, 0);
+    lv_obj_set_style_radius(cont, 0, 0);
+    
 
-    lv_obj_set_size(statusbar->left_box, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-    lv_obj_remove_flag(statusbar->left_box, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_bg_opa(statusbar->left_box, LV_OPA_TRANSP, 0);
-    lv_obj_set_style_border_width(statusbar->left_box, 0, 0);
+    lv_obj_set_style_pad_column(cont, 0, 0);
+    lv_obj_set_style_pad_row(cont, 0, 0);
+    lv_obj_remove_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollbar_mode(cont, LV_SCROLLBAR_MODE_OFF);
 
-    lv_obj_set_size(statusbar->right_box, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-    lv_obj_set_layout(statusbar->right_box, LV_LAYOUT_FLEX);
-    lv_obj_set_flex_flow(statusbar->right_box, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(statusbar->right_box, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_bg_opa(statusbar->right_box, LV_OPA_TRANSP, 0);
-    lv_obj_set_style_border_width(statusbar->right_box, 0, 0);
-    lv_obj_set_style_pad_gap(statusbar->right_box, UI_PRESET_STATUSBAR_ICON_GAP, 0);
-    lv_obj_remove_flag(statusbar->right_box, LV_OBJ_FLAG_SCROLLABLE);
+    /* 容器订阅事件并转发给对应 icon（配合 desktop 父→子转发） */
+    lv_obj_add_event_cb(cont, statusbar_cont_forward_event, UI_EVENT_WIFI_LEVEL_UPDATE, statusbar);
+    lv_obj_add_event_cb(cont, statusbar_cont_forward_event, UI_EVENT_LTE_LEVEL_UPDATE, statusbar);
+    lv_obj_add_event_cb(cont, statusbar_cont_forward_event, UI_EVENT_BATTERY_LEVEL_UPDATE, statusbar);
+    lv_obj_add_event_cb(cont, statusbar_cont_forward_event, UI_EVENT_BATTERY_CHARGING_UPDATE, statusbar);
 
-    // /* 1. Time Widget */
+    /* 1. Time Widget (预留) */
     // lv_label_set_text(statusbar->time_label, "00:00");
     // lv_obj_set_style_text_color(statusbar->time_label, lv_color_hex(statusbar->data.text_color), 0);
     // lv_obj_add_event_cb(statusbar->time_label, on_time_update, UI_EVENT_TIME_UPDATE, NULL);
@@ -334,6 +336,11 @@ int ui_statusbar_init(ui_statusbar_t *statusbar, ui_statusbar_data_t *data, ui_s
     lv_obj_set_style_image_recolor(statusbar->battery_icon, lv_color_hex(statusbar->data.text_color), 0);
     lv_obj_add_event_cb(statusbar->battery_icon, on_battery_level_update, UI_EVENT_BATTERY_LEVEL_UPDATE, statusbar);
     lv_obj_add_event_cb(statusbar->battery_icon, on_battery_charging_update, UI_EVENT_BATTERY_CHARGING_UPDATE, statusbar);
+
+    /* 固定位置：WIFI、LTE 居左，电池居右 */
+    lv_obj_align(statusbar->wifi_icon, LV_ALIGN_LEFT_MID, statusbar->data.left_space, 0);
+    lv_obj_align_to(statusbar->lte_icon, statusbar->wifi_icon, LV_ALIGN_OUT_RIGHT_MID, UI_PRESET_STATUSBAR_ICON_GAP, 0);
+    lv_obj_align(statusbar->battery_icon, LV_ALIGN_RIGHT_MID, -(int32_t)statusbar->data.right_space, 0);
 
     return 0;
 }
