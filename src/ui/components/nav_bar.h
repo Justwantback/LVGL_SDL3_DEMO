@@ -8,6 +8,7 @@
 // Preset variables
 #define UI_PRESET_NAV_BAR_HEIGHT                 40
 #define UI_PRESET_NAV_BAR_BG_COLOR               0xFFFFFF
+#define UI_PRESET_NAV_BAR_BG_OPA                 0
 #define UI_PRESET_NAV_BAR_TEXT_COLOR             0x000000
 #define UI_PRESET_NAV_BAR_TEXT_SIZE              16
 #define UI_PRESET_NAV_BAR_LEFT_SPACE             10

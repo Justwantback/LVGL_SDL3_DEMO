@@ -19,6 +19,7 @@ ui_nav_bar_data_t ui_nav_bar_get_default_data()
     ui_nav_bar_data_t data;
     data.height      = UI_PRESET_NAV_BAR_HEIGHT;
     data.bg_color    = UI_PRESET_NAV_BAR_BG_COLOR;
+    data.bg_opa      = UI_PRESET_NAV_BAR_BG_OPA;
     data.text_color  = UI_PRESET_NAV_BAR_TEXT_COLOR;
     data.text_size   = UI_PRESET_NAV_BAR_TEXT_SIZE;
     data.left_space  = UI_PRESET_NAV_BAR_LEFT_SPACE;
@@ -95,6 +96,15 @@ int ui_nav_bar_add_item_icon(ui_nav_bar_t *nav_bar, const char *icon)
     
     lv_obj_t *item = lv_image_create(ui_component_get_container(nav_bar));
     lv_image_set_src(item, icon);
+    return UI_RET_OK;
+}
+
+int ui_nav_bar_add_item_button_guide(ui_nav_bar_t *nav_bar, char *text1, char *img_src, char *text2)
+{
+    if(!nav_bar)
+        return UI_RET_ERR_INVALID_PARAM;
+    
+    //lv_obj_add_child(ui_component_get_container(nav_bar), object);
     return UI_RET_OK;
 }
 

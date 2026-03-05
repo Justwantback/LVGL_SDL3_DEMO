@@ -14,6 +14,7 @@
 #include "pages/prompt.h"
 #include "pages/pin_entry.h"
 #include "pages/trans_method_select.h"
+#include "pages/amount_input.h"
 #include "smev.h"
 #include "sdl2lvgl/sdl2lvgl.h"
 #include <stddef.h>
@@ -79,6 +80,8 @@ static smev_ret_t state_init(smev_sm_t *me, const smev_event_t *e)
         SMEV_SUB(&launcher->sm, EVT_UI_UPDATE_PIN_ENTRY);
         SMEV_SUB(&launcher->sm, EVT_UI_DISP_TRANS_METHOD_SELECT);
         SMEV_SUB(&launcher->sm, EVT_UI_UPDATE_TRANS_METHOD_SELECT);
+        SMEV_SUB(&launcher->sm, EVT_UI_DISP_AMOUNT_INPUT);
+        SMEV_SUB(&launcher->sm, EVT_UI_UPDATE_AMOUNT_INPUT);
         return SMEV_TRAN(state_page_disp_handler);
     default:
         return SMEV_SUPER(smev_state_top);
@@ -103,9 +106,11 @@ static smev_ret_t state_page_disp_handler(smev_sm_t *me, const smev_event_t *e)
         ui_launcher_switch_main_screen_page(launcher, UI_PAGE_ID_DESKTOP, &data);
         ui_launcher_update_page(launcher, UI_PAGE_ID_DESKTOP, e->data);
         return SMEV_RET_HANDLED;
+
     case EVT_UI_UPDATE_DESKTOP:
         ui_launcher_update_page(launcher, UI_PAGE_ID_DESKTOP, e->data);
         return SMEV_RET_HANDLED;
+
     case EVT_UI_DISP_AD_ROTATION: {
         ui_ad_rotation_page_data_t ad_data = ui_ad_rotation_page_get_default_data();
         ui_launcher_switch_sub_screen_page(launcher, UI_PAGE_ID_AD_ROTATION, &ad_data);
@@ -167,6 +172,18 @@ static smev_ret_t state_page_disp_handler(smev_sm_t *me, const smev_event_t *e)
         ui_launcher_update_page(launcher, UI_PAGE_ID_TRANS_METHOD_SELECT, e->data);
         return SMEV_RET_HANDLED;
 
+    case EVT_UI_DISP_AMOUNT_INPUT: {
+        ui_amount_input_page_data_t amount_input_data = ui_amount_input_page_get_default_data();
+        ui_launcher_switch_main_screen_page(launcher, UI_PAGE_ID_AMOUNT_INPUT, &amount_input_data);
+        if (e->data != NULL) {
+            ui_launcher_update_page(launcher, UI_PAGE_ID_AMOUNT_INPUT, e->data);
+        }
+        return SMEV_RET_HANDLED;
+    }
+    case EVT_UI_UPDATE_AMOUNT_INPUT:
+        ui_launcher_update_page(launcher, UI_PAGE_ID_AMOUNT_INPUT, e->data);
+        return SMEV_RET_HANDLED;
+
     default:
         return SMEV_SUPER(smev_state_top);
     }
@@ -187,11 +204,11 @@ static int ui_launcher_switch_main_screen_page(ui_launcher_t *launcher, int page
         return UI_RET_ERR_INVALID_PARAM;
     }
     if (launcher->last_page_id_main >= UI_PAGE_ID_START && launcher->last_page_id_main < UI_PAGE_ID_MAX) {
-        
         ui_page_deinit(global_ui_pages[launcher->last_page_id_main]);
     }
     if (ui_page_init(global_ui_pages[page_id], init_data) == UI_RET_OK) {
         launcher->last_page_id_main = page_id;
+        launcher->page_main = global_ui_pages[page_id];
         return UI_RET_OK;
     }
     return UI_RET_ERR_SWITCH_PAGE_FAILED;
@@ -207,6 +224,7 @@ static int ui_launcher_switch_sub_screen_page(ui_launcher_t *launcher, int page_
     }
     if (ui_page_init(global_ui_pages[page_id], init_data) == UI_RET_OK) {
         launcher->last_page_id_sub = page_id;
+        launcher->page_sub = global_ui_pages[page_id];
         return UI_RET_OK;
     }
     return UI_RET_ERR_SWITCH_PAGE_FAILED;
@@ -257,6 +275,10 @@ static int ui_launcher_init_pages(ui_launcher_t *launcher)
         if (tmp != NULL) {
             global_ui_pages[UI_PAGE_ID_TRANS_METHOD_SELECT] = tmp;
         }
+        tmp = ui_amount_input_page_create(launcher->main_scr);
+        if (tmp != NULL) {
+            global_ui_pages[UI_PAGE_ID_AMOUNT_INPUT] = tmp;
+        }
     }
     if (launcher->sub_scr != NULL) {
         // AD ROTATION
@@ -272,15 +294,18 @@ static void ui_launcher_timer_1000ms_callback(lv_timer_t *timer)
 {
     int wifi_level = 0;
     static ui_event_param_bat_t bt_param = {0};
+    ui_launcher_t *launcher = (ui_launcher_t *)lv_timer_get_user_data(timer);
     // 初始化随机种子，给wifi level赋值随机值0-4, 电池level赋值随机值0-4, lte level赋值随机值0-5
     srand(time(NULL));
     wifi_level = rand() % 5;
     bt_param.level = rand() % 5;
     int lte_level = rand() % 6;
     bt_param.is_charging = rand() % 2 == 0;
-    lv_obj_send_event(ui_page_get_container(global_ui_pages[UI_PAGE_ID_DESKTOP]), UI_EVENT_WIFI_LEVEL_UPDATE, &wifi_level);
-    lv_obj_send_event(ui_page_get_container(global_ui_pages[UI_PAGE_ID_DESKTOP]), UI_EVENT_BATTERY_LEVEL_UPDATE, &bt_param);
-    lv_obj_send_event(ui_page_get_container(global_ui_pages[UI_PAGE_ID_DESKTOP]), UI_EVENT_LTE_LEVEL_UPDATE, &lte_level);
+    if(launcher->page_main != NULL && launcher->page_main->page_id == UI_PAGE_ID_DESKTOP) {
+        lv_obj_send_event(ui_page_get_container(global_ui_pages[UI_PAGE_ID_DESKTOP]), UI_EVENT_WIFI_LEVEL_UPDATE, &wifi_level);
+        lv_obj_send_event(ui_page_get_container(global_ui_pages[UI_PAGE_ID_DESKTOP]), UI_EVENT_BATTERY_LEVEL_UPDATE, &bt_param);
+        lv_obj_send_event(ui_page_get_container(global_ui_pages[UI_PAGE_ID_DESKTOP]), UI_EVENT_LTE_LEVEL_UPDATE, &lte_level);
+    }
 }
 
 static int ui_launcher_init_timers(ui_launcher_t *launcher)

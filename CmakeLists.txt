@@ -42,6 +42,7 @@ include_directories(
     ${CMAKE_SOURCE_DIR}/src/eventos
     ${CMAKE_SOURCE_DIR}/src/ui
     ${CMAKE_SOURCE_DIR}/src/ui/components
+    ${CMAKE_SOURCE_DIR}/src/ui/components/input_box
     ${CMAKE_SOURCE_DIR}/src/ui/pages
     ${CMAKE_SOURCE_DIR}/src/logic
     ${CMAKE_SOURCE_DIR}/third_party/lvgl

@@ -14,13 +14,15 @@ extern "C" {
 typedef struct ui_func_menu_page ui_func_menu_page_t;
 
 typedef struct ui_func_menu_page_param {
-    /* 预留 */
+    char title[16];
+    int item_count;
+    
 } ui_func_menu_page_param_t;
 
 typedef struct ui_func_menu_page_data {
     int bg_color;
     int bg_opa;
-    /* 预留 */
+    
 } ui_func_menu_page_data_t;
 
 ui_func_menu_page_t *ui_func_menu_page_create(lv_obj_t *parent);

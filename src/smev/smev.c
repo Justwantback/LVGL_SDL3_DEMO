@@ -152,7 +152,10 @@ static void dispatch_sm(smev_sm_t *sm, const smev_event_t *e)
         break;
     } while (1);
 
-    if (r != SMEV_RET_TRAN) return;
+    if (r != SMEV_RET_TRAN) {
+        sm->state = t;  /* 无状态转移时恢复为分发前状态（与 EventOS 一致） */
+        return;
+    }
 
     /* 状态转换：计算 LCA，执行 Exit/Enter 链 */
     smev_state_fn path[SMEV_HSM_NEST_DEPTH];
@@ -325,7 +328,16 @@ static int do_actor_once(smev_actor_t *actor)
 {
     uint8_t idx = actor->index;
     smev_queue_item_t item;
-    if (!actor_queue_pop(idx, &item)) return -1;
+
+    /* pop 必须在临界区内，与 push 互斥，避免竞态 */
+    //printf("getting lock for actor %d\n", idx);
+    smev_port_critical_enter();
+    if (!actor_queue_pop(idx, &item)) {
+        smev_port_critical_exit();
+        return -1;
+    }
+    smev_port_critical_exit();
+    //printf("unlocked for actor %d\n", idx);
 
     smev_event_t evt = {
         .topic = item.topic,
@@ -339,9 +351,8 @@ static int do_actor_once(smev_actor_t *actor)
 #endif
         SMEV_NULL;
 
-    smev_port_critical_enter();
+    /* dispatch 不加锁：handler 内可能调用 smev_pub_to，会再次获取锁，非递归锁会死锁 */
     dispatch_to_actor(actor, &evt);
-    smev_port_critical_exit();
 
 #if SMEV_USE_HEAP
     heap_maybe_reset();
@@ -498,16 +509,20 @@ void smev_reactor_start(smev_reactor_t *r, smev_event_handler handler)
 void smev_sub(smev_actor_t *actor, smev_topic_t topic)
 {
     if (actor == SMEV_NULL || s_sub_table == SMEV_NULL || topic >= s_topic_max) return;
+    if (actor->index >= s_actor_count) return;
     uint8_t idx = SMEV_TOPIC_IDX(topic);
-    if (idx < 2) actor->sub_mask[idx] |= SMEV_TOPIC_BIT(topic);
+    if (idx >= 2) return;  /* sub_mask 仅支持 topic 0..63 */
+    actor->sub_mask[idx] |= SMEV_TOPIC_BIT(topic);
     s_sub_table[topic] |= (1u << actor->index);
 }
 
 void smev_unsub(smev_actor_t *actor, smev_topic_t topic)
 {
     if (actor == SMEV_NULL || s_sub_table == SMEV_NULL || topic >= s_topic_max) return;
+    if (actor->index >= s_actor_count) return;
     uint8_t idx = SMEV_TOPIC_IDX(topic);
-    if (idx < 2) actor->sub_mask[idx] &= ~SMEV_TOPIC_BIT(topic);
+    if (idx >= 2) return;
+    actor->sub_mask[idx] &= ~SMEV_TOPIC_BIT(topic);
     s_sub_table[topic] &= ~(1u << actor->index);
 }
 
@@ -531,6 +546,7 @@ int smev_pub(smev_topic_t topic, const void *data, uint16_t size)
 int smev_pub_to(smev_actor_t *target, smev_topic_t topic, const void *data, uint16_t size)
 {
     if (!s_inited || target == SMEV_NULL) return -1;
+    if (target->index >= s_actor_count) return -4;  /* target 非已注册 actor */
     smev_port_critical_enter();
     bool ok = actor_queue_push(target->index, topic, data, size);
     smev_port_critical_exit();

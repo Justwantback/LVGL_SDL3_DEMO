@@ -14,6 +14,7 @@ typedef enum ui_page_id {
     UI_PAGE_ID_PROMPT = UI_PAGE_ID_START + 4,
     UI_PAGE_ID_PIN_ENTRY = UI_PAGE_ID_START + 5,
     UI_PAGE_ID_TRANS_METHOD_SELECT = UI_PAGE_ID_START + 6,
+    UI_PAGE_ID_AMOUNT_INPUT = UI_PAGE_ID_START + 7,
     UI_PAGE_ID_MAX,
 } ui_page_id_t;
 

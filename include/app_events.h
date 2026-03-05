@@ -22,7 +22,7 @@ typedef struct ui_disp_param {
     int     logic_tick;
 } ui_disp_param_t;
 
-enum {
+typedef enum {
     EVT_UI_DISP_START = SMEV_EVT_USER,
     EVT_UI_DISP_DESKTOP,              // 显示桌面
     EVT_UI_UPDATE_DESKTOP,            // 更新桌面
@@ -37,9 +37,27 @@ enum {
     EVT_UI_UPDATE_PIN_ENTRY,          // 更新 PIN 输入
     EVT_UI_DISP_TRANS_METHOD_SELECT,   // 显示交易方式选择（主屏）
     EVT_UI_UPDATE_TRANS_METHOD_SELECT, // 更新交易方式选择
-    EVT_UI_MAX
-};
+    EVT_UI_DISP_AMOUNT_INPUT,          // 显示金额输入（主屏）
+    EVT_UI_UPDATE_AMOUNT_INPUT,        // 更新金额输入
+    EVT_UI_DISP_MAX
+}EVT_UI_DISP_EVENT;
 
-#define SMEV_TOPIC_MAX  EVT_UI_MAX
+typedef enum {
+    EVT_LOGIC_START = EVT_UI_DISP_MAX,
+    EVT_LOGIC_TICK = EVT_LOGIC_START,  // 逻辑层定时 tick（由 logic 线程投递）
+    EVT_FUNC_MENU_PRESSED,             // 功能菜单被按下
+    EVT_NUMBER_BUTTON_PRESSED,         // 数字按钮被按下
+    EVT_LOGIC_MAX,
+}EVT_LOGIC_EVENT;
+
+typedef enum {
+    EVT_PUB_ENTER = EVT_LOGIC_MAX,
+    EVT_PUB_CANCEL,
+    EVT_PUB_CLEAR,
+    EVT_PUB_MAX,
+    EVT_USER_MAX = EVT_PUB_MAX
+}EVT_PUB_EVENT;
+
+#define SMEV_TOPIC_MAX  EVT_USER_MAX
 
 #endif

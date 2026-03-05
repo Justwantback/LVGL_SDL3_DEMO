@@ -14,6 +14,7 @@ struct ui_desktop_page {
     lv_obj_t      *label_count;
     lv_obj_t      *label_logic_tick;
     lv_obj_t      *btn_add;
+    char          bg_img_path[128];  /* 持久化路径，供 LVGL 样式使用（样式只存指针不拷贝） */
 };
 
 static int ui_desktop_page_init_impl(ui_page_t *base, const void *data);
@@ -40,7 +41,8 @@ ui_desktop_page_data_t ui_desktop_page_get_default_data(void)
     data.time_text_size = 24;
     data.date_text_color = 0x000000;
     data.date_text_size = 24;
-    memcpy(data.bg_img_path, UI_RES_IMG_DESKTOP_BG_PATH, sizeof(data.bg_img_path));
+    strncpy((char *)data.bg_img_path, UI_RES_IMG_DESKTOP_BG_PATH, sizeof(data.bg_img_path) - 1);
+    data.bg_img_path[sizeof(data.bg_img_path) - 1] = '\0';
     return data;
 }
 
@@ -66,9 +68,12 @@ static int ui_desktop_page_init_impl(ui_page_t *base, const void *data)
 
     lv_obj_t *cont = ui_page_get_container(&desktop_page->page);
     lv_obj_set_size(cont, lv_pct(100), lv_pct(100));
-    lv_obj_set_style_bg_color(cont, lv_color_hex(GLOBAL_BG_COLOR), 0);
-    lv_obj_set_style_bg_opa(cont, (lv_opa_t)GLOBAL_BG_OPA, 0);
-    lv_obj_set_style_bg_image_src(cont, UI_RES_PATH UI_RES_IMG_DESKTOP_BG_PATH, 0);
+    lv_obj_set_style_bg_color(cont, lv_color_hex(desktop_data->bg_color), 0);
+    lv_obj_set_style_bg_opa(cont, (lv_opa_t)desktop_data->bg_opa, 0);
+
+    strncpy(desktop_page->bg_img_path, (const char *)desktop_data->bg_img_path, sizeof(desktop_page->bg_img_path) - 1);
+    desktop_page->bg_img_path[sizeof(desktop_page->bg_img_path) - 1] = '\0';
+    lv_obj_set_style_bg_image_src(cont, desktop_page->bg_img_path, 0);
     lv_obj_set_style_pad_all(cont, 0, 0);
     lv_obj_set_style_border_width(cont, 0, 0);
     lv_obj_remove_flag(cont, LV_OBJ_FLAG_SCROLLABLE);

@@ -66,7 +66,8 @@
 #define UI_RES_IMG_CARD_INSERT  UI_RES_IMG_STATUSBAR_PATH "card_insert.bmp"
 
 // Background Images
-#define UI_RES_IMG_DESKTOP_BG_PATH UI_RES_IMG_BG_PATH "bg_desktop.bmp"
+#define UI_RES_IMG_DESKTOP_BG_PATH UI_RES_PATH UI_RES_IMG_BG_PATH   "bg_desktop.bmp"
+#define UI_RES_IMG_BELOW_BG_PATH UI_RES_PATH UI_RES_IMG_BG_PATH     "bg_below.bmp"
 
 
 // AD Rotation Images
