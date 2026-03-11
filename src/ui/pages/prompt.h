@@ -12,14 +12,24 @@ extern "C" {
 
 typedef struct ui_prompt_page ui_prompt_page_t;
 
+/** 图标枚举，映射到 res/prompt/ 下的本地资源图 (见 ui_cfg.h UI_RES_IMG_PROMPT_*) */
+typedef enum ui_prompt_icon {
+    UI_PROMPT_ICON_SUCCESS = 0,
+    UI_PROMPT_ICON_ERROR,
+    UI_PROMPT_ICON_PROCESS,
+    UI_PROMPT_ICON_MAX,
+} ui_prompt_icon_t;
+
 typedef struct ui_prompt_page_param {
-    /* 预留 */
+    ui_prompt_icon_t icon;   /**< 图标枚举，映射到本地资源图 */
+    const char *text;       /**< 图标下的文字 */
 } ui_prompt_page_param_t;
 
 typedef struct ui_prompt_page_data {
     int bg_color;
     int bg_opa;
-    /* 预留 */
+    ui_prompt_icon_t default_icon;  /**< 初始图标 */
+    const char *default_text;       /**< 初始文字 */
 } ui_prompt_page_data_t;
 
 ui_prompt_page_t *ui_prompt_page_create(lv_obj_t *parent);

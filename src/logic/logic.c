@@ -116,10 +116,18 @@ static void logic_loop_pages_test(logic_sm_t *logic, smev_actor_t *ui_actor, int
         case UI_PAGE_ID_GOODS_ADD:
             break;
         case UI_PAGE_ID_PROMPT:
+            ui_prompt_page_param_t prompt_param = {0};
+            prompt_param.icon = UI_PROMPT_ICON_PROCESS;
+            prompt_param.text = "Processing...";
+            smev_pub_to(ui_actor, EVT_UI_DISP_PROMPT, &prompt_param, sizeof(prompt_param));
             break;
         case UI_PAGE_ID_PIN_ENTRY:
+            ui_pin_entry_page_param_t pin_entry_param = {0};
+            smev_pub_to(ui_actor, EVT_UI_DISP_PIN_ENTRY, &pin_entry_param, sizeof(pin_entry_param));
             break;
         case UI_PAGE_ID_TRANS_METHOD_SELECT:
+            ui_trans_method_select_page_param_t trans_method_select_param = {0};
+            smev_pub_to(ui_actor, EVT_UI_DISP_TRANS_METHOD_SELECT, &trans_method_select_param, sizeof(trans_method_select_param));
             break;
         case UI_PAGE_ID_AMOUNT_INPUT:
             ui_amount_input_page_data_t amount_input_data = ui_amount_input_page_get_default_data();
@@ -151,13 +159,14 @@ static smev_ret_t state_desktop_running(smev_sm_t *me, const smev_event_t *e)
             desktop_param.logic_tick = logic->tick_count;
             desktop_param.counter = logic->counter;
             memcpy(desktop_param.time_text, logic->time_text, sizeof(desktop_param.time_text));
+            logic_loop_pages_test(logic, ui_actor, UI_PAGE_ID_PROMPT);
             if (logic->first_dispatch) {
-                smev_pub_to(ui_actor, EVT_UI_DISP_DESKTOP, &desktop_param, sizeof(desktop_param));
-                smev_pub_to(ui_actor, EVT_UI_DISP_AD_ROTATION, NULL, 0);
+                // smev_pub_to(ui_actor, EVT_UI_DISP_DESKTOP, &desktop_param, sizeof(desktop_param));
+                // smev_pub_to(ui_actor, EVT_UI_DISP_AD_ROTATION, NULL, 0);
                 logic->first_dispatch = 0;
             } else {
                 if(logic->tick_count % 5 == 0) {
-                    logic_loop_pages_test(logic, ui_actor, logic_loop_pages[(logic->tick_count/5) % (sizeof(logic_loop_pages) / sizeof(logic_loop_pages[0]))]);
+                    //logic_loop_pages_test(logic, ui_actor, logic_loop_pages[(logic->tick_count/5) % (sizeof(logic_loop_pages) / sizeof(logic_loop_pages[0]))]);
                 }
                 //smev_pub_to(ui_actor, EVT_UI_UPDATE_DESKTOP, &desktop_param, sizeof(desktop_param));
             }

@@ -140,10 +140,12 @@ static smev_ret_t state_page_disp_handler(smev_sm_t *me, const smev_event_t *e)
         return SMEV_RET_HANDLED;
     case EVT_UI_DISP_PROMPT: {
         ui_prompt_page_data_t prompt_data = ui_prompt_page_get_default_data();
-        ui_launcher_switch_main_screen_page(launcher, UI_PAGE_ID_PROMPT, &prompt_data);
         if (e->data != NULL) {
-            ui_launcher_update_page(launcher, UI_PAGE_ID_PROMPT, e->data);
+            const ui_prompt_page_param_t *param = (const ui_prompt_page_param_t *)e->data;
+            prompt_data.default_icon = param->icon;
+            prompt_data.default_text = (param->text != NULL) ? param->text : "Success";
         }
+        ui_launcher_switch_main_screen_page(launcher, UI_PAGE_ID_PROMPT, &prompt_data);
         return SMEV_RET_HANDLED;
     }
     case EVT_UI_UPDATE_PROMPT:

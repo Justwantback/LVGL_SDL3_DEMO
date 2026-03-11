@@ -10,7 +10,7 @@ extern "C" {
 #include "lvgl/lvgl.h"
 #include "app_events.h"
 
-#define UI_AMOUNT_INPUT_PAGE_INPUT_BOX_TEXT_SIZE           48
+#define UI_AMOUNT_INPUT_PAGE_INPUT_BOX_TEXT_FONT           (&lv_font_montserrat_48)
 
 typedef struct ui_amount_input_page ui_amount_input_page_t;
 
@@ -23,7 +23,7 @@ typedef struct ui_amount_input_page_param {
 typedef struct ui_amount_input_page_data {
     int bg_color;
     int bg_opa;
-    int input_box_text_size;
+    const lv_font_t *input_box_text_font;
     unsigned char init_amount[16];
     unsigned char bg_img_path[128];
 } ui_amount_input_page_data_t;

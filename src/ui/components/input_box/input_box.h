@@ -58,7 +58,6 @@ typedef enum {
 #define UI_PRESET_INPUT_BOX_BG_COLOR            0xFFFFFF
 #define UI_PRESET_INPUT_BOX_BG_OPA              255
 #define UI_PRESET_INPUT_BOX_TEXT_COLOR          0x000000
-#define UI_PRESET_INPUT_BOX_TEXT_SIZE           24
 #define UI_PRESET_INPUT_BOX_TEXT_MAX_LEN        32
 #define UI_PRESET_INPUT_BOX_TEXT_PLACEHOLDER    "0.00"
 #define UI_PRESET_INPUT_BOX_INPUT_TYPE          INPUT_TYPE_NUMCHAR
@@ -77,14 +76,14 @@ typedef struct {
     int  width;
     int  bg_color;
     int  bg_opa;
+    int  radius;
     int  text_color;
-    int  text_size;
+    const lv_font_t *text_font;
     int  max_len;
     int  min_len;
     int  width_content;
     char placeholder[32];
     ui_input_type_t input_type;
-    
 } ui_input_box_data_t;
 
 typedef struct input_ctx_numchar

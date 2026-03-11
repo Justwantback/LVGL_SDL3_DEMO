@@ -131,8 +131,9 @@ ui_input_box_data_t ui_input_box_get_default_data(void)
     data.width = 0;
     data.bg_color = UI_PRESET_INPUT_BOX_BG_COLOR;
     data.bg_opa = UI_PRESET_INPUT_BOX_BG_OPA;
+    data.radius = 12;
     data.text_color = UI_PRESET_INPUT_BOX_TEXT_COLOR;
-    data.text_size = UI_PRESET_INPUT_BOX_TEXT_SIZE;
+    data.text_font = NULL;
     data.input_type = UI_PRESET_INPUT_BOX_INPUT_TYPE;
     data.max_len = UI_PRESET_INPUT_BOX_TEXT_MAX_LEN;
     data.min_len = UI_PRESET_INPUT_BOX_TEXT_MIN_LEN;
@@ -162,10 +163,9 @@ int ui_input_box_init(ui_input_box_t *input_box, const ui_input_box_data_t *data
     }
     lv_obj_set_style_bg_color(cont, lv_color_hex(input_box->data.bg_color), 0);
     lv_obj_set_style_bg_opa(cont, (lv_opa_t)input_box->data.bg_opa, 0);
-    lv_obj_set_style_border_width(cont, 1, 0);
-    lv_obj_set_style_radius(cont, 4, 0);
-    lv_obj_set_style_pad_all(cont, 8, 0);
-    
+    lv_obj_set_style_border_width(cont, 0, 0);
+    lv_obj_set_style_pad_all(cont, 0, 0);
+    lv_obj_set_style_radius(cont, input_box->data.radius, 0);
     lv_obj_remove_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
 
 
@@ -174,15 +174,29 @@ int ui_input_box_init(ui_input_box_t *input_box, const ui_input_box_data_t *data
     }
     input_box->textarea = lv_textarea_create(cont);
     lv_obj_t *ta = input_box->textarea;
-    lv_obj_set_size(ta, lv_pct(100), lv_pct(100));
     lv_textarea_set_max_length(ta, input_box->data.max_len);
     lv_textarea_set_placeholder_text(ta, input_box->data.placeholder);
+    lv_textarea_set_text(ta, input_box->data.placeholder[0] ? input_box->data.placeholder : "");
     lv_obj_set_style_text_color(ta, lv_color_hex(input_box->data.text_color), 0);
-    lv_obj_set_style_text_font(ta, LV_FONT_DEFAULT, 0);
+    lv_obj_set_style_text_font(ta, input_box->data.text_font ? input_box->data.text_font : LV_FONT_DEFAULT, 0);
     lv_textarea_set_one_line(ta, true);
+    /* width_content 时：textarea 宽度用 LV_SIZE_CONTENT 随文本扩展，避免 label 超出可见区导致异常水平滚动 */
+    /* 否则：填满容器 */
+    if (input_box->data.width_content == 1) {
+        lv_obj_set_width(ta, LV_SIZE_CONTENT);
+        lv_obj_set_height(ta, lv_pct(100));
+    } else {
+        lv_obj_set_size(ta, lv_pct(100), lv_pct(100));
+    }
     lv_obj_set_style_bg_opa(ta, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_pad_all(ta, 0, 0);
     lv_obj_set_style_border_width(ta, 0, 0);
+    lv_obj_set_style_text_align(lv_textarea_get_label(ta), LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_center(ta);
+
+    /* 关闭 textarea 的滚动，避免异常垂直/水平滚动 */
+    lv_obj_remove_flag(ta, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollbar_mode(ta, LV_SCROLLBAR_MODE_OFF);
 
     // Init input_box by input_type
     ui_input_box_init_by_type(input_box);

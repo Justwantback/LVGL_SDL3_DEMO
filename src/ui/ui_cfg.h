@@ -20,12 +20,16 @@
 #define UI_RES_IMG_TRANSACTION_PATH "transaction/"
 #define UI_RES_IMG_BG_PATH          "background/"
 #define UI_RES_IMG_ADV_PATH         "adv/"
+#define UI_RES_IMG_BUTTON_PATH     "button/"
+#define UI_RES_IMG_PROMPT_PATH     "prompt/"
 #else
 #define UI_RES_PATH                 ""
 #define UI_RES_IMG_STATUSBAR_PATH   ""
 #define UI_RES_IMG_TRANSACTION_PATH ""
 #define UI_RES_IMG_BG_PATH          ""
 #define UI_RES_IMG_ADV_PATH         ""
+#define UI_RES_IMG_BUTTON_PATH      ""
+#define UI_RES_IMG_PROMPT_PATH     ""
 #endif
 
 // Wifi Icons
@@ -69,6 +73,16 @@
 #define UI_RES_IMG_DESKTOP_BG_PATH UI_RES_PATH UI_RES_IMG_BG_PATH   "bg_desktop.bmp"
 #define UI_RES_IMG_BELOW_BG_PATH UI_RES_PATH UI_RES_IMG_BG_PATH     "bg_below.bmp"
 
+// Amount Input Page - Button Icons (Cancel/Delete/Enter)
+#define UI_RES_IMG_BTN_CANCEL  UI_RES_PATH UI_RES_IMG_BUTTON_PATH "btn_cancel.bmp"
+#define UI_RES_IMG_BTN_DELETE  UI_RES_PATH UI_RES_IMG_BUTTON_PATH "btn_clear.bmp"   /* Delete 使用 btn_clear */
+#define UI_RES_IMG_BTN_ENTER   UI_RES_PATH UI_RES_IMG_BUTTON_PATH "btn_enter.bmp"
+
+
+// Transaction Method Select - Card/QR/Scan icons
+#define UI_RES_IMG_TRANS_CARD  UI_RES_PATH UI_RES_IMG_TRANSACTION_PATH "CARD.bmp"
+#define UI_RES_IMG_TRANS_QR    UI_RES_PATH UI_RES_IMG_TRANSACTION_PATH "QR.bmp"
+#define UI_RES_IMG_TRANS_SCAN  UI_RES_PATH UI_RES_IMG_TRANSACTION_PATH "SCAN.bmp"
 
 // AD Rotation Images
 #define UI_RES_IMG_ADV_0 UI_RES_PATH UI_RES_IMG_ADV_PATH "adv_maxstore.bmp"
@@ -76,6 +90,10 @@
 #define UI_RES_IMG_ADV_2 UI_RES_PATH UI_RES_IMG_ADV_PATH "adv_pos.bmp"
 #define UI_RES_IMG_ADV_3 UI_RES_PATH UI_RES_IMG_ADV_PATH "adv_slogan.bmp"
 
+// Prompt Page - 图标资源 (res/prompt/)
+#define UI_RES_IMG_PROMPT_SUCCESS  UI_RES_PATH UI_RES_IMG_PROMPT_PATH "prompt_success.bmp"
+#define UI_RES_IMG_PROMPT_ERROR    UI_RES_PATH UI_RES_IMG_PROMPT_PATH "prompt_error.bmp"
+#define UI_RES_IMG_PROMPT_PROCESS  UI_RES_PATH UI_RES_IMG_PROMPT_PATH "prompt_process.bmp"
 
 #define GLOBAL_BG_COLOR  0xE9F5FE
 #define GLOBAL_BG_OPA    255
