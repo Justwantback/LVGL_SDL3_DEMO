@@ -191,3 +191,6 @@ int ui_desktop_page_deinit(ui_desktop_page_t *desktop_page)
     }
     return ui_page_deinit(&desktop_page->page);
 }
+
+
+

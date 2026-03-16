@@ -143,7 +143,7 @@ static smev_ret_t state_page_disp_handler(smev_sm_t *me, const smev_event_t *e)
         if (e->data != NULL) {
             const ui_prompt_page_param_t *param = (const ui_prompt_page_param_t *)e->data;
             prompt_data.default_icon = param->icon;
-            prompt_data.default_text = (param->text != NULL) ? param->text : "Success";
+            prompt_data.default_text = (param->text != NULL) ? param->text : "";
         }
         ui_launcher_switch_main_screen_page(launcher, UI_PAGE_ID_PROMPT, &prompt_data);
         return SMEV_RET_HANDLED;
